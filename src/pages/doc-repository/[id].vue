@@ -306,58 +306,65 @@ const activeCatalog = computed<CatalogEntry[]>(() =>
 
 // Slugs flagged `monthly` in the active catalog. Their uploaded files are named
 // `<slug>-<YYYY-MM>.<ext>` and get pulled out of the flat list into their own
-// grouped section (one group per type — or a combined group, see
-// COMBINED_MONTHLY_GROUPS — newest month first).
+// grouped section (one group per type — or a named section, see
+// DOCUMENT_SECTIONS — newest month first).
 const monthlySlugSet = computed<Set<string>>(
   () => new Set(activeCatalog.value.filter(c => c.monthly).map(c => c.slug)),
 )
 
-function parseMonthly(fileName: string): { slug: string; month: string } | null {
+const catalogSlugSet = computed<Set<string>>(
+  () => new Set(activeCatalog.value.map(c => c.slug)),
+)
+
+function baseName(fileName: string): string {
   const dot = fileName.lastIndexOf('.')
-  const base = dot > 0 ? fileName.slice(0, dot) : fileName
-  const m = base.match(/^(.+)-(\d{4}-\d{2})$/)
+  return dot > 0 ? fileName.slice(0, dot) : fileName
+}
+
+function parseMonthly(fileName: string): { slug: string; month: string } | null {
+  const m = baseName(fileName).match(/^(.+)-(\d{4}-\d{2})$/)
   const slug = m?.[1]
   const month = m?.[2]
   if (!slug || !month) return null
   return { slug, month }
 }
 
-function isMonthlyFile(f: FileEntry): boolean {
-  const parsed = parseMonthly(f.file)
-  return !!parsed && monthlySlugSet.value.has(parsed.slug)
-}
-
-interface MonthlyItem {
+interface GroupItem {
   entry: FileEntry
+  // `YYYY-MM` for a monthly document; '' for a one-off document such as a template.
   month: string
-  // Set only for members of a combined group, to label the row by type
+  // Set only for members of a named section, to label the row by type
   // (e.g. "Collection Memo" / "Supporting Data") and order types within a month.
   typeLabel?: string | undefined
   order: number
 }
 
-interface MonthlyGroup {
+interface DocumentGroup {
   slug: string
   label: string
-  items: MonthlyItem[]
+  items: GroupItem[]
 }
 
-// Catalog slugs that render as ONE combined monthly section instead of one
-// section per slug. Each member's rows are labelled with its short `typeLabel`
-// and ordered within a month by its position in `members`.
-interface CombinedMonthlyConfig {
+// Catalog slugs that render together under one heading, instead of one section
+// per monthly slug or a row each in the flat list. Each member's rows are
+// labelled with its short `typeLabel` and ordered within a month by its
+// position in `members`. Members can be monthly (an LFI's or TPP's private memos
+// and invoices) or one-off (the templates for them on Nebras's public tab).
+interface SectionConfig {
   key: string
   heading: string
   members: { slug: string; typeLabel: string }[]
 }
 
-const COMBINED_MONTHLY_GROUPS: CombinedMonthlyConfig[] = [
+const DOCUMENT_SECTIONS: SectionConfig[] = [
   {
     key: 'lfi-collection-memos',
     heading: 'LFI Collection Memos',
     members: [
       { slug: 'lfi-collection-memo', typeLabel: 'Collection Memo' },
       { slug: 'lfi-collection-memo-supporting-data', typeLabel: 'Supporting Data' },
+      { slug: 'lfi-collection-memo-template', typeLabel: 'LFI Collection Memo Template' },
+      { slug: 'lfi-collection-memo-supporting-data-template', typeLabel: 'Supporting Data Template' },
     ],
   },
   {
@@ -366,51 +373,89 @@ const COMBINED_MONTHLY_GROUPS: CombinedMonthlyConfig[] = [
     members: [
       { slug: 'tpp-invoice', typeLabel: 'Invoice' },
       { slug: 'tpp-invoice-supporting-data', typeLabel: 'Supporting Data' },
+      { slug: 'tpp-invoice-and-collection-memo-template', typeLabel: 'TPP Invoice Template' },
+      { slug: 'tpp-invoice-supporting-data-template', typeLabel: 'Supporting Data Template' },
     ],
   },
 ]
 
-const combinedBySlug = new Map<
+const sectionBySlug = new Map<
   string,
-  { config: CombinedMonthlyConfig; order: number; typeLabel: string }
+  { config: SectionConfig; order: number; typeLabel: string }
 >()
-for (const cfg of COMBINED_MONTHLY_GROUPS) {
+for (const cfg of DOCUMENT_SECTIONS) {
   cfg.members.forEach((m, i) =>
-    combinedBySlug.set(m.slug, { config: cfg, order: i, typeLabel: m.typeLabel }),
+    sectionBySlug.set(m.slug, { config: cfg, order: i, typeLabel: m.typeLabel }),
   )
 }
 
-const monthlyGroups = computed<MonthlyGroup[]>(() => {
-  const groups = new Map<string, MonthlyGroup>()
-  for (const f of activeFiles.value) {
-    const parsed = parseMonthly(f.file)
-    if (!parsed || !monthlySlugSet.value.has(parsed.slug)) continue
-    const combined = combinedBySlug.get(parsed.slug)
-    const key = combined ? combined.config.key : parsed.slug
-    let g = groups.get(key)
-    if (!g) {
-      const label = combined
-        ? combined.config.heading
-        : activeCatalog.value.find(c => c.slug === parsed.slug)?.label || parsed.slug
-      g = { slug: key, label, items: [] }
-      groups.set(key, g)
+interface GroupPlacement {
+  key: string
+  label: string
+  month: string
+  typeLabel?: string | undefined
+  order: number
+}
+
+function placeInGroup(slug: string, month: string): GroupPlacement {
+  const section = sectionBySlug.get(slug)
+  if (section) {
+    return {
+      key: section.config.key,
+      label: section.config.heading,
+      month,
+      typeLabel: section.typeLabel,
+      order: section.order,
     }
-    g.items.push({
-      entry: f,
-      month: parsed.month,
-      typeLabel: combined?.typeLabel,
-      order: combined?.order ?? 0,
-    })
+  }
+  const label = activeCatalog.value.find(c => c.slug === slug)?.label || slug
+  return { key: slug, label, month, order: 0 }
+}
+
+// The group a file is listed under, or null if it belongs in the flat list.
+// Monthly files always get a group; one-off files only when a section claims them.
+function groupPlacement(f: FileEntry): GroupPlacement | null {
+  const monthly = parseMonthly(f.file)
+  if (monthly && monthlySlugSet.value.has(monthly.slug)) {
+    return placeInGroup(monthly.slug, monthly.month)
+  }
+  const slug = baseName(f.file)
+  if (sectionBySlug.has(slug) && catalogSlugSet.value.has(slug)) {
+    return placeInGroup(slug, '')
+  }
+  return null
+}
+
+const documentGroups = computed<DocumentGroup[]>(() => {
+  const groups = new Map<string, DocumentGroup>()
+  for (const f of activeFiles.value) {
+    const p = groupPlacement(f)
+    if (!p) continue
+    let g = groups.get(p.key)
+    if (!g) {
+      g = { slug: p.key, label: p.label, items: [] }
+      groups.set(p.key, g)
+    }
+    g.items.push({ entry: f, month: p.month, typeLabel: p.typeLabel, order: p.order })
   }
   for (const g of groups.values())
     g.items.sort((a, b) => b.month.localeCompare(a.month) || a.order - b.order)
   return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))
 })
 
-// A combined group lists several files per month, so the badge counts distinct
-// months rather than rows.
-function monthCount(group: MonthlyGroup): number {
-  return new Set(group.items.map(i => i.month)).size
+// A monthly group can list several files per month, so its badge counts distinct
+// months rather than rows. A group of one-off documents counts the documents.
+function groupCount(group: DocumentGroup): string {
+  const months = new Set(group.items.map(i => i.month).filter(Boolean)).size
+  if (months) return `${months} ${months === 1 ? 'month' : 'months'}`
+  const n = group.items.length
+  return `${n} ${n === 1 ? 'document' : 'documents'}`
+}
+
+function groupItemTitle(item: GroupItem): string {
+  if (!item.month) return item.typeLabel || item.entry.file
+  const month = formatMonth(item.month)
+  return item.typeLabel ? `${month} · ${item.typeLabel}` : month
 }
 
 function formatMonth(month: string): string {
@@ -421,18 +466,52 @@ function formatMonth(month: string): string {
   return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 }
 
-// Flat list excludes monthly files (they live in their own grouped section).
+// Display names for Nebras's own one-off documents, keyed by slug. They take
+// precedence over the title derived from the file name.
+const NEBRAS_FILE_TITLES: Record<string, string> = {
+  'trade-licence': 'Nebras Trade Licence',
+}
+
+// Words kept fully upper-case in a title derived from a file name.
+const UPPERCASE_WORDS = new Set<string>(['tpp', 'lfi'])
+
+// `tpp-central-bank-licence-or-noc.pdf` → `TPP Central Bank Licence Or Noc`:
+// drop the extension, split on hyphens, capitalise each word.
+function titleFromFileName(fileName: string): string {
+  return baseName(fileName)
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map(w =>
+      UPPERCASE_WORDS.has(w.toLowerCase())
+        ? w.toUpperCase()
+        : w.charAt(0).toUpperCase() + w.slice(1),
+    )
+    .join(' ')
+}
+
+// Title shown in the flat list in place of the raw file name.
+function fileTitle(f: FileEntry): string {
+  if (orgId.value === NEBRAS_ORG_ID) {
+    const title = NEBRAS_FILE_TITLES[baseName(f.file)]
+    if (title) return title
+  }
+  return titleFromFileName(f.file) || f.file
+}
+
+// Flat list excludes grouped files (they live in their own section).
 const filteredFiles = computed<FileEntry[]>(() => {
-  const base = activeFiles.value.filter(f => !isMonthlyFile(f))
+  const base = activeFiles.value.filter(f => !groupPlacement(f))
   const q = search.value.toLowerCase().trim()
   if (!q) return base
-  return base.filter(f => f.file.toLowerCase().includes(q))
+  return base.filter(
+    f => f.file.toLowerCase().includes(q) || fileTitle(f).toLowerCase().includes(q),
+  )
 })
 
-const filteredMonthlyGroups = computed<MonthlyGroup[]>(() => {
+const filteredGroups = computed<DocumentGroup[]>(() => {
   const q = search.value.toLowerCase().trim()
-  if (!q) return monthlyGroups.value
-  return monthlyGroups.value
+  if (!q) return documentGroups.value
+  return documentGroups.value
     .map(g => ({
       ...g,
       items: g.items.filter(
@@ -448,7 +527,7 @@ const filteredMonthlyGroups = computed<MonthlyGroup[]>(() => {
 })
 
 const hasAnyFiles = computed<boolean>(
-  () => filteredFiles.value.length > 0 || filteredMonthlyGroups.value.length > 0,
+  () => filteredFiles.value.length > 0 || filteredGroups.value.length > 0,
 )
 
 const selectedEntry = computed<CatalogEntry | undefined>(() =>
@@ -1040,29 +1119,67 @@ function removeGrant(id: string): void {
             </div>
 
             <template v-else>
-              <!-- Monthly document groups (one section per monthly type, or a
-                   combined section spanning several types) -->
+              <!-- All other documents -->
+              <div v-if="filteredFiles.length" class="ed-doc-list">
+                <div v-for="file in filteredFiles" :key="file.file" class="ed-doc-row">
+                  <div class="ed-doc-row__icon" :style="{ borderColor: typeColor, color: typeColor }">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                    </svg>
+                  </div>
+                  <div class="ed-doc-row__body">
+                    <h3 class="ed-doc-row__title">{{ fileTitle(file) }}</h3>
+                    <div class="ed-doc-row__meta">
+                      <span v-if="fileType(file.file)">{{ fileType(file.file) }}</span>
+                      <span v-if="fileType(file.file) && file.date" class="ed-doc-row__sep">·</span>
+                      <span v-if="file.date">{{ formatDate(file.date) }}</span>
+                      <template v-if="expiryInfo(file)">
+                        <span class="ed-doc-row__sep">·</span>
+                        <span
+                          class="ed-doc-row__expiry"
+                          :class="`ed-doc-row__expiry--${expiryInfo(file)!.state}`"
+                        >{{ expiryInfo(file)!.text }}</span>
+                      </template>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="ed-doc-button"
+                    @click="handleDownload(file)"
+                  >
+                    Download
+                  </button>
+                </div>
+              </div>
+
+              <!-- Document groups: one section per monthly type, or a named
+                   section spanning several types (see DOCUMENT_SECTIONS) -->
               <section
-                v-for="group in filteredMonthlyGroups"
+                v-for="group in filteredGroups"
                 :key="group.slug"
                 class="ed-doc-group"
               >
                 <div class="ed-doc-group__head">
                   <h2 class="ed-doc-group__title">{{ group.label }}</h2>
-                  <span class="ed-doc-group__count">{{ monthCount(group) }} {{ monthCount(group) === 1 ? 'month' : 'months' }}</span>
+                  <span class="ed-doc-group__count">{{ groupCount(group) }}</span>
                 </div>
                 <div class="ed-doc-list">
                   <div v-for="item in group.items" :key="item.entry.file" class="ed-doc-row">
                     <div class="ed-doc-row__icon" :style="{ borderColor: typeColor, color: typeColor }">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <svg v-if="item.month" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
                         <line x1="16" y1="2" x2="16" y2="6" />
                         <line x1="8" y1="2" x2="8" y2="6" />
                         <line x1="3" y1="10" x2="21" y2="10" />
                       </svg>
+                      <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                      </svg>
                     </div>
                     <div class="ed-doc-row__body">
-                      <h3 class="ed-doc-row__title">{{ formatMonth(item.month) }}<template v-if="item.typeLabel"> · {{ item.typeLabel }}</template></h3>
+                      <h3 class="ed-doc-row__title">{{ groupItemTitle(item) }}</h3>
                       <div class="ed-doc-row__meta">
                         <span v-if="fileType(item.entry.file)">{{ fileType(item.entry.file) }}</span>
                         <span v-if="fileType(item.entry.file) && item.entry.date" class="ed-doc-row__sep">·</span>
@@ -1086,40 +1203,6 @@ function removeGrant(id: string): void {
                   </div>
                 </div>
               </section>
-
-              <!-- All other documents -->
-              <div v-if="filteredFiles.length" class="ed-doc-list">
-                <div v-for="file in filteredFiles" :key="file.file" class="ed-doc-row">
-                  <div class="ed-doc-row__icon" :style="{ borderColor: typeColor, color: typeColor }">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <polyline points="14 2 14 8 20 8" />
-                    </svg>
-                  </div>
-                  <div class="ed-doc-row__body">
-                    <h3 class="ed-doc-row__title">{{ file.file }}</h3>
-                    <div class="ed-doc-row__meta">
-                      <span v-if="fileType(file.file)">{{ fileType(file.file) }}</span>
-                      <span v-if="fileType(file.file) && file.date" class="ed-doc-row__sep">·</span>
-                      <span v-if="file.date">{{ formatDate(file.date) }}</span>
-                      <template v-if="expiryInfo(file)">
-                        <span class="ed-doc-row__sep">·</span>
-                        <span
-                          class="ed-doc-row__expiry"
-                          :class="`ed-doc-row__expiry--${expiryInfo(file)!.state}`"
-                        >{{ expiryInfo(file)!.text }}</span>
-                      </template>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    class="ed-doc-button"
-                    @click="handleDownload(file)"
-                  >
-                    Download
-                  </button>
-                </div>
-              </div>
 
               <div v-if="!hasAnyFiles" class="ed-doc-list">
                 <div class="ed-doc-empty">
@@ -1634,9 +1717,14 @@ function removeGrant(id: string): void {
 
 .ed-doc-search__clear:hover { color: var(--at-navy-deep); }
 
-/* ─── Document groups (monthly types) ───────────────────────────────────── */
+/* ─── Document groups (monthly types and named sections) ────────────────── */
 .ed-doc-group {
   margin-bottom: 1.75rem;
+}
+
+/* Sections sit below the flat list of other documents. */
+.ed-doc-list + .ed-doc-group {
+  margin-top: 1.75rem;
 }
 
 .ed-doc-group__head {
