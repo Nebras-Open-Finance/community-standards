@@ -32,6 +32,18 @@ const ACCENT = {
   blueDeep: '#0043A6',
 } as const
 
+// Approximate width of a card value in em of the serif face — slightly
+// generous per character so the estimate errs towards fitting. Feeds the
+// font-size rule in .db-kpi-card__value.
+const DIRHAM_EM = 1.25 // stretched sign + margins + gap, see DirhamAmount.vue
+const charEm = (c: string): number => (/\d/.test(c) ? 0.62 : /[,.]/.test(c) ? 0.3 : 0.65)
+
+function fitEm(card: KpiCard): string {
+  let em = card.dirham ? DIRHAM_EM : 0
+  for (const c of card.value) em += charEm(c)
+  return em.toFixed(2)
+}
+
 const cards = computed<KpiCard[]>(() => {
   if (isAuthSection.value) {
     return [
@@ -179,7 +191,7 @@ const cards = computed<KpiCard[]>(() => {
       </div>
 
       <div class="db-kpi-card__body">
-        <div class="db-kpi-card__value">
+        <div class="db-kpi-card__value" :style="{ '--fit-em': fitEm(card) }">
           <DirhamAmount v-if="card.dirham" :amount="card.value" />
           <template v-else>{{ card.value }}</template>
         </div>
@@ -229,11 +241,18 @@ const cards = computed<KpiCard[]>(() => {
 .db-kpi-card__body {
   flex: 1;
   min-width: 0;
+  /* Lets the value size itself against the body's width (cqi units). */
+  container-type: inline-size;
 }
 
 .db-kpi-card__value {
   font-family: var(--at-serif);
   font-size: 1.75rem;
+  /* Long figures (e.g. a nine-digit dirham total) shrink to fit the card
+     rather than overflow it; short ones keep the full 1.75rem. Browsers
+     without container units ignore this and keep the line above. */
+  font-size: min(1.75rem, calc(100cqi / var(--fit-em, 1)));
+  white-space: nowrap;
   font-weight: 500;
   letter-spacing: -0.03em;
   color: var(--at-navy-deep);
