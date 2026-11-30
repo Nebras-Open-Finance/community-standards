@@ -12,9 +12,10 @@ import {
   CURRENT_VERSION,
   DRAFT_VERSIONS,
   PROTOCOL_VERSION,
+  isReleaseCandidate,
   type Version,
 } from '@/data/versions'
-import { changesForPath } from '@/data/version-changes-registry'
+import { changelogVersions, changesForPath } from '@/data/version-changes-registry'
 import { specSourceLink, usePageSpecs, type SpecLink } from '@/composables/usePageSpecs'
 
 const route = useRoute()
@@ -34,8 +35,19 @@ const protocolVersion = computed<string>(() =>
   draftVersion.value ? PROTOCOL_VERSION[draftVersion.value] : '',
 )
 
+// `-rcN` is a release candidate; `-draftN` is an earlier working draft.
+const stage = computed<string>(() =>
+  draftVersion.value && isReleaseCandidate(draftVersion.value) ? 'release candidate' : 'draft',
+)
+
 const changelogUrl = computed<string>(() =>
   `/tech/release-notes-and-erratas/changelog/${draftVersion.value}/`,
+)
+
+// A changelog page is only generated for a version that has registered changes
+// (see changelogVersions), so a new draft has no link until its first entry.
+const hasChangelog = computed<boolean>(() =>
+  !!draftVersion.value && changelogVersions.includes(draftVersion.value),
 )
 
 // Changes whose `affectedPaths` name this page. Only pages that actually differ
@@ -122,22 +134,24 @@ watch(
 <template>
   <div v-if="draftVersion" ref="bannerEl" class="dvb" role="note">
     <div class="dvb__inner">
-      <span class="dvb__tag">Release candidate</span>
+      <span class="dvb__tag">{{ stage }}</span>
       <!-- The banner stays pinned while scrolling, so narrow screens get the
            same warning in fewer lines rather than losing a quarter of the view. -->
       <p class="dvb__text dvb__text--short">
         <strong>{{ draftVersion }}</strong> is not ratified and MUST NOT be used for
         production. Current: <strong>{{ CURRENT_VERSION }}</strong>.
-        <a :href="changelogUrl">Changelog</a>
+        <a v-if="hasChangelog" :href="changelogUrl">Changelog</a>
       </p>
       <p class="dvb__text dvb__text--full">
-        This is <strong>{{ draftVersion }}</strong> &mdash; a release candidate for the
+        This is <strong>{{ draftVersion }}</strong> &mdash; a {{ stage }} of the
         {{ protocolVersion }} standards, published for review and not yet ratified.
         It MUST NOT be used as the basis for a production implementation.
         For the current standards, switch to
         <strong>{{ CURRENT_VERSION }}</strong> using the version selector.
-        See the <a :href="changelogUrl">{{ CURRENT_VERSION }} &rarr; {{ draftVersion }} changelog</a>
-        for every change in this version.
+        <template v-if="hasChangelog">
+          See the <a :href="changelogUrl">{{ CURRENT_VERSION }} &rarr; {{ draftVersion }} changelog</a>
+          for every change in this version.
+        </template>
       </p>
       <div v-if="isSpecPage" class="dvb__specs">
         <a

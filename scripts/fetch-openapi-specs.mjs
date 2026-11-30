@@ -107,36 +107,41 @@ function parseSpecFolders() {
 // ─── Categories & version-folder mapping ───────────────────────────────────────
 // Folder naming upstream is not uniform, either between categories or between
 // releases:
-//   standards:      v2.1, v2.1-errata3, v2.2-rc2
+//   standards:      v2.1, v2.1-errata3, v2.2-rc2, v3.0-draft1
 //   api-hub:        v2.1.x, v2.1.x-errata2, v2.2.x
 //   ozone-connect:  v2.1.x, v2.1.x-errata2, v2.2.x
 //
-// `.x`, `-rcN` and `-errataN` are all qualifiers on the same release, so
-// folders are grouped by the release they qualify rather than matched literally.
+// `.x`, `-draftN`, `-rcN` and `-errataN` are all qualifiers on the same
+// release, so folders are grouped by the release they qualify rather than
+// matched literally.
 
 const CATEGORIES = ['standards', 'api-hub', 'ozone-connect']
 
 /**
  * The release a folder (or a SPEC_FOLDER chain entry) belongs to, with its
- * qualifiers stripped: `v2.2-rc2` and `v2.2.x` are both the v2.2 release.
+ * qualifiers stripped: `v2.2-rc2` and `v2.2.x` are both the v2.2 release, and
+ * `v3.0-draft1` is the v3.0 release.
  */
 function releaseOf(folder) {
   return folder
     .replace(/-errata\d+$/, '')
     .replace(/-rc\d+$/, '')
+    .replace(/-draft\d+$/, '')
     .replace(/\.x$/, '')
 }
 
 /**
  * Where a folder sits within its release. Lower comes first, and later entries
- * override earlier ones, so the order is: release candidates, then the base
- * release, then errata in ascending order.
+ * override earlier ones, so the order is: drafts, then release candidates, then
+ * the base release, then errata in ascending order.
  */
 function folderRank(folder) {
   const errata = folder.match(/-errata(\d+)$/)
   if (errata) return parseInt(errata[1], 10)
   const rc = folder.match(/-rc(\d+)$/)
   if (rc) return parseInt(rc[1], 10) - 1000
+  const draft = folder.match(/-draft(\d+)$/)
+  if (draft) return parseInt(draft[1], 10) - 2000
   return 0
 }
 

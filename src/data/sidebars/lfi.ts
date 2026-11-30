@@ -425,17 +425,7 @@ export const buildLfiSidebar = (version: Version): SidebarItem[] => [
             text: 'Domestic Payments',
             collapsed: true,
             items: [
-              {
-                text: 'Overview',
-                collapsed: true,
-                items: [
-                  { text: 'Payment Rails and Status', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/overview/payment-status` },
-                  // Introduced in v2.2 — omitted from versions that predate it.
-                  ...(hasPaymentTiming(version)
-                    ? [{ text: 'Payment Timing', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/overview/payment-timing` }]
-                    : []),
-                ],
-              },
+              { text: 'Overview', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/` },
               {
                 text: 'Single Instant Payment',
                 collapsed: true,
@@ -468,6 +458,14 @@ export const buildLfiSidebar = (version: Version): SidebarItem[] => [
                     collapsed: true,
                     items: bulkBatchItems(`${BASE}/${version}/banking/service-initiation/domestic-payments/bulk-batch-payments`),
                   }]
+                : []),
+              // Apply to every domestic payment type, so they follow the types
+              // rather than nesting under one. The URLs keep their original
+              // overview/ segment: many pages link to them.
+              { text: 'Payment Rails and Status', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/overview/payment-status` },
+              // Introduced in v2.2 — omitted from versions that predate it.
+              ...(hasPaymentTiming(version)
+                ? [{ text: 'Payment Timing', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/overview/payment-timing` }]
                 : []),
             ],
           },

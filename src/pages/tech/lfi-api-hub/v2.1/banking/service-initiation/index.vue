@@ -25,106 +25,79 @@ interface CapCard {
 
 const SI_BASE = '/tech/lfi-api-hub/v2.1/banking/service-initiation'
 
-function paymentSubs(slug: string): CapSub[] {
-  const base = `${SI_BASE}/domestic-payments/${slug}`
-  return [
-    { title: 'Requirements', hint: 'What your Ozone Connect endpoints must validate', url: `${base}/requirements` },
-    { title: 'User Experience', hint: 'Step-by-step customer journey at the LFI', url: `${base}/user-journeys` },
-    { title: 'API Guide', hint: 'End-to-end implementation walk-through', url: `${base}/api-guide` },
-  ]
-}
+const DP_BASE = `${SI_BASE}/domestic-payments`
+const PII_BASE = `${SI_BASE}/personal-identifiable-information`
 
+// One card per top-level sidebar section. A card with sub-links has no url of
+// its own: the card would otherwise be an <a> wrapping the sub-link <a>s.
 const cards: CapCard[] = [
   {
     tone: 'gold',
-    category: 'Domestic payment',
-    title: 'Single Instant Payment',
-    desc: 'A one-time payment authorised and submitted in a single flow. Suited to checkout, bill settlement, and any one-known-amount payment to a known recipient.',
-    url: null,
-    subs: paymentSubs('single-instant-payment'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · On Demand',
-    title: 'Variable On Demand',
-    desc: 'Variable amounts within agreed limits, triggered on demand. Suited to subscription billing, wallet top-ups, and discretionary recurring charges.',
-    url: null,
-    subs: paymentSubs('multi-payments/variable-on-demand'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · On Demand',
-    title: 'Fixed On Demand',
-    desc: 'Fixed per-payment amount, triggered on demand within the consent period.',
-    url: null,
-    subs: paymentSubs('multi-payments/fixed-on-demand'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Periodic',
-    title: 'Variable Periodic Schedule',
-    desc: 'Exactly one payment per calendar period, variable amount per payment. Suited to regular bills.',
-    url: null,
-    subs: paymentSubs('multi-payments/variable-periodic-schedule'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Periodic',
-    title: 'Fixed Periodic Schedule',
-    desc: 'Exactly one payment per calendar period at a fixed amount. Suited to standing payment arrangements.',
-    url: null,
-    subs: paymentSubs('multi-payments/fixed-periodic-schedule'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Defined',
-    title: 'Variable Defined Schedule',
-    desc: 'Payments locked to specific future dates set at consent time, variable amount per payment.',
-    url: null,
-    subs: paymentSubs('multi-payments/variable-defined-schedule'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Defined',
-    title: 'Fixed Defined Schedule',
-    desc: 'Payments locked to specific future dates at fixed amounts. Suited to instalment plans and known future obligations.',
-    url: null,
-    subs: paymentSubs('multi-payments/fixed-defined-schedule'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Delegated SCA',
-    title: 'Delegated SCA',
-    desc: 'Multi-payment flows where strong customer authentication is delegated to the TPP at consent time.',
-    url: null,
-    subs: paymentSubs('multi-payments/delegated-sca'),
-  },
-  {
-    tone: 'teal',
-    category: 'Repayment',
-    title: 'Refunds',
-    desc: 'Refund initiation flow against a previously-executed payment consent.',
+    category: 'AED · UAE to UAE',
+    title: 'Domestic Payments',
+    desc: 'Payments in AED from a UAE bank account to a UAE bank account — single instant payments, multi-payment consents and Delegated SCA.',
     url: null,
     subs: [
-      { title: 'Requirements', hint: 'What your Ozone Connect endpoints must validate', url: `${SI_BASE}/refunds/requirements` },
-      { title: 'API Guide', hint: 'End-to-end implementation walk-through', url: `${SI_BASE}/refunds/api-guide` },
+      { title: 'Overview', hint: 'What a Domestic Payment is, and the payment types', url: `${DP_BASE}/` },
+      { title: 'Single Instant Payment', hint: 'What your Ozone Connect endpoints must validate for a single payment', url: `${DP_BASE}/single-instant-payment/requirements` },
+      { title: 'Multi Payments', hint: 'On-demand, periodic and defined-schedule consents, and Delegated SCA', url: `${DP_BASE}/#payment-types` },
+      { title: 'Payment Rails and Status', hint: 'Rail selection, and how each outcome maps to a payment status', url: `${DP_BASE}/overview/payment-status` },
     ],
   },
   {
     tone: 'navy',
     category: 'Sensitive data',
     title: 'Personal Identifiable Information',
-    desc: 'How creditor and debtor PII is presented across payment consents — encryption, payload structure, and per-LFI validation.',
-    url: `${SI_BASE}/personal-identifiable-information/`,
-    subs: [],
+    desc: 'How the Debtor Account, Creditor and Risk information in a payment reaches your LFI encrypted, and how to read it.',
+    url: null,
+    subs: [
+      { title: 'Overview', hint: 'Where PII is carried, and why the API Hub cannot read it', url: `${PII_BASE}/` },
+      { title: 'Debtor Account', hint: 'When the TPP specifies the account, and when the User selects it', url: `${PII_BASE}/debtor-account` },
+      { title: 'Creditor', hint: 'Single and multiple beneficiaries', url: `${PII_BASE}/creditor` },
+      { title: 'How to Decrypt PII', hint: 'Decrypting the JWE and verifying its contents', url: `${PII_BASE}/api-guide/decrypt-pii` },
+      { title: 'API Schemas', hint: 'The PII schemas for the consent and for payments', url: `${PII_BASE}/api-schema/pii-par` },
+    ],
   },
   {
     tone: 'violet',
     category: 'Approval flow',
     title: 'Multi-Authorization',
-    desc: 'Subsequent-authoriser flows for payments that require approval from more than one customer.',
+    desc: 'Payment consents that need approval from more than one authorizer before payments can be made.',
     url: `${SI_BASE}/multi-authorization`,
     subs: [],
+  },
+  {
+    tone: 'teal',
+    category: 'Repayment',
+    title: 'Refunds',
+    desc: 'Returning the Debtor\'s payment account details after a payment, so that the TPP can refund the original payer.',
+    url: null,
+    subs: [
+      { title: 'Requirements', hint: 'What your Ozone Connect endpoint must validate', url: `${SI_BASE}/refunds/requirements` },
+      { title: 'API Guide', hint: 'End-to-end implementation walk-through', url: `${SI_BASE}/refunds/api-guide` },
+    ],
+  },
+  {
+    tone: 'navy',
+    category: 'Endpoints',
+    title: 'API Reference',
+    desc: 'The Ozone Connect endpoints your LFI implements and the API Hub calls.',
+    url: null,
+    subs: [
+      { title: 'POST /payments', hint: 'Create a Payment', url: `${SI_BASE}/open-api/payments` },
+      { title: 'GET /payments/{PaymentId}', hint: 'Get a Payment by PaymentId', url: `${SI_BASE}/open-api/payments-PaymentId` },
+      { title: 'GET /payment-consents/{ConsentId}/refund', hint: 'Retrieve account details for a refund', url: `${SI_BASE}/open-api/payment-consents-ConsentId-refund` },
+    ],
+  },
+  {
+    tone: 'teal',
+    category: 'Data mapping',
+    title: 'Field Mapping',
+    desc: 'Each Ozone Connect field your LFI returns, the field the TPP receives for it, and the permission that exposes it.',
+    url: null,
+    subs: [
+      { title: 'GET /payment-consents/{consentId}/refund', hint: 'Retrieve account details for a refund', url: `${SI_BASE}/field-mapping/payment-consents-ConsentId-refund` },
+    ],
   },
 ]
 </script>
@@ -158,6 +131,31 @@ const cards: CapCard[] = [
           </div>
           <p class="ed-landing__role-body">Access to the Payment Service Initiation APIs requires TPPs to hold the <strong>BSIP</strong> role. The API Hub validates the role on every request before proxying it to the LFI. If the consent also includes data-sharing permissions (<code>ReadAccountsBasic</code>, <code>ReadAccountsDetail</code>, <code>ReadBalances</code>), TPPs additionally require the <strong>BDSP</strong> role.</p>
         </div>
+        <div class="ed-landing__caps-head">
+          <div class="ed-landing__caps-eyebrow">
+            <span class="ed-landing__eyebrow-dash" />
+            What's included
+          </div>
+        </div>
+        <p class="ed-landing__role-body">Payments (Service Initiation) is organised into the sections below, each a top-level entry in the sidebar.</p>
+
+        <h3 class="ed-landing__role-h3">Domestic Payments</h3>
+        <p class="ed-landing__role-body">A <strong>Domestic Payment</strong> is a payment in UAE Dirham (<code>AED</code>) from a UAE bank account to a UAE bank account &mdash; it must meet both conditions. The section opens with an <a :href="`${DP_BASE}/`">overview</a> that sets out the definition and compares the payment types, then covers what your LFI must implement for each one: Single Instant Payment, the six multi-payment consent types, and Delegated SCA. Payment Rails and Status applies to every Domestic Payment.</p>
+
+        <h3 class="ed-landing__role-h3">Personal Identifiable Information</h3>
+        <p class="ed-landing__role-body">Every payment carries PII about who is paying and who is being paid &mdash; the Creditor, the optional Debtor Account, and Risk indicators. PII reaches your LFI as an encrypted JWE that the API Hub passes through without inspection. The section covers the Debtor Account and Creditor, how to decrypt the PII and optionally verify the TPP&rsquo;s signature, and the PII schemas for the consent (Consent Manager) and for payments (Ozone Connect).</p>
+
+        <h3 class="ed-landing__role-h3">Multi-Authorization</h3>
+        <p class="ed-landing__role-body">Payment journeys that require more than one authorizer: how TPPs and LFIs coordinate multi-authorization for a payment consent, and how the consent lifecycle is reflected in API calls and responses.</p>
+
+        <h3 class="ed-landing__role-h3">Refunds</h3>
+        <p class="ed-landing__role-body">Returning the Debtor&rsquo;s payment account details from your Ozone Connect <a :href="`${SI_BASE}/open-api/payment-consents-ConsentId-refund`"><code>GET /payment-consents/{ConsentId}/refund</code></a> endpoint after a payment has been made. The TPP uses them to initiate a refund back to the original payer; the endpoint does not execute the refund itself.</p>
+
+        <h3 class="ed-landing__role-h3">API Reference</h3>
+        <p class="ed-landing__role-body">The Ozone Connect endpoints your LFI implements, which the API Hub calls after it has validated the TPP&rsquo;s token and consent: <code>POST /payments</code>, <code>GET /payments/{PaymentId}</code> and <code>GET /payment-consents/{ConsentId}/refund</code>.</p>
+
+        <h3 class="ed-landing__role-h3">Field Mapping</h3>
+        <p class="ed-landing__role-body">One page per Ozone Connect endpoint: every field your LFI returns, the field the TPP receives for it, and the consent permission that exposes it. Service Initiation publishes the mapping for <code>GET /payment-consents/{consentId}/refund</code>.</p>
       </div>
     </section>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { VERSIONS, isDraftVersion, type Version } from '@/data/versions'
+import { VERSIONS, isDraftVersion, isReleaseCandidate, type Version } from '@/data/versions'
 import { routeHasVersionDropdown } from '@/composables/useSelectedVersion'
 import { useVersionTour } from '@/composables/useVersionTour'
 
@@ -117,9 +117,9 @@ onUnmounted(() => {
       >
         <span class="vd-label">
           {{ v }}
-          <span v-if="isDraftVersion(v)" class="vd-draft">rc</span>
+          <span v-if="isDraftVersion(v)" class="vd-draft">{{ isReleaseCandidate(v) ? 'rc' : 'draft' }}</span>
         </span>
-        <svg v-if="v === selectedVersion" class="vd-check" xmlns="http://www.w3.org/2000/svg"
+        <svg class="vd-check" :class="{ 'is-hidden': v !== selectedVersion }" xmlns="http://www.w3.org/2000/svg"
           width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12" />
@@ -150,6 +150,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
+  white-space: nowrap;
   font-family: var(--at-mono);
   font-size: 0.82rem;
   font-weight: 700;
@@ -184,6 +185,8 @@ onUnmounted(() => {
   top: calc(100% + 0.6rem);
   right: 0;
   min-width: 140px;
+  /* Grow to the widest item so a long version (e.g. v3.0-draft1 + chip) stays on one line. */
+  width: max-content;
   background: var(--at-surface);
   border: 1px solid var(--at-grid-line-2);
   border-radius: 0;
@@ -241,10 +244,22 @@ onUnmounted(() => {
   color: var(--at-teal-deep);
 }
 
+/* Fills the row so the rc/draft chip sits at its right edge, next to the check. */
 .vd-label {
   display: inline-flex;
+  flex: 1;
   align-items: center;
-  gap: 7px;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.vd-label .vd-draft {
+  margin-left: auto;
+}
+
+/* The check keeps its slot on unselected rows, so every chip lines up. */
+.vd-check.is-hidden {
+  visibility: hidden;
 }
 
 .vd-draft {

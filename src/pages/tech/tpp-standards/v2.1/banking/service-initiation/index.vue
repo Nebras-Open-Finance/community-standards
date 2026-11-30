@@ -25,85 +25,52 @@ interface CapCard {
 
 const SI_BASE = '/tech/tpp-standards/v2.1/banking/service-initiation'
 
-function paymentSubs(slug: string): CapSub[] {
-  const base = `${SI_BASE}/domestic-payments/${slug}`
-  return [
-    { title: 'Requirements', hint: 'Validation rules and field-level constraints', url: `${base}/requirements` },
-    { title: 'User Experience', hint: 'Step-by-step customer journey', url: `${base}/user-journeys` },
-    { title: 'API Guide', hint: 'End-to-end implementation walk-through', url: `${base}/api-guide` },
-  ]
-}
+const DP_BASE = `${SI_BASE}/domestic-payments`
+const PII_BASE = `${SI_BASE}/personal-identifiable-information`
 
+// One card per top-level sidebar section. A card with sub-links has no url of
+// its own: the card would otherwise be an <a> wrapping the sub-link <a>s.
 const cards: CapCard[] = [
   {
     tone: 'gold',
-    category: 'Domestic payment',
-    title: 'Single Instant Payment',
-    desc: 'A one-time payment authorised and submitted in a single flow. Suited to checkout, bill settlement, and any one-known-amount payment to a known recipient.',
+    category: 'AED · UAE to UAE',
+    title: 'Domestic Payments',
+    desc: 'Payments in AED from a UAE bank account to a UAE bank account — single instant payments, multi-payment consents and Delegated SCA.',
     url: null,
-    subs: paymentSubs('single-instant-payment'),
+    subs: [
+      { title: 'Overview', hint: 'What a Domestic Payment is, and the payment types', url: `${DP_BASE}/` },
+      { title: 'Single Instant Payment', hint: 'One payment, authorized and submitted in a single flow', url: `${DP_BASE}/single-instant-payment/requirements` },
+      { title: 'Multi Payments', hint: 'On-demand, periodic and defined-schedule consents, and Delegated SCA', url: `${DP_BASE}/#payment-types` },
+      { title: 'Payment Rails and Status', hint: 'Execution modes and the Open Finance payment statuses', url: `${DP_BASE}/overview/payment-status` },
+    ],
   },
   {
-    tone: 'gold',
-    category: 'Multi-payment consent · On Demand',
-    title: 'Variable On Demand',
-    desc: 'Variable amounts within agreed limits, triggered on demand. Suited to subscription billing, wallet top-ups, and discretionary recurring charges.',
+    tone: 'navy',
+    category: 'Sensitive data',
+    title: 'Personal Identifiable Information',
+    desc: 'How the Debtor Account, Creditor and Risk information in a payment is structured, signed and encrypted.',
     url: null,
-    subs: paymentSubs('multi-payments/variable-on-demand'),
+    subs: [
+      { title: 'Overview', hint: 'Where PII is carried, and how it is protected', url: `${PII_BASE}/` },
+      { title: 'Debtor Account', hint: 'When to specify the account, and when to omit it', url: `${PII_BASE}/debtor-account` },
+      { title: 'Creditor', hint: 'Single and multiple beneficiaries', url: `${PII_BASE}/creditor` },
+      { title: 'Risk', hint: 'Signals the LFI uses for fraud scoring and risk assessment', url: `${PII_BASE}/risk` },
+      { title: 'API Schemas', hint: 'The PII schemas for POST /par and POST /payments', url: `${PII_BASE}/api-schema/pii-par` },
+    ],
   },
   {
-    tone: 'gold',
-    category: 'Multi-payment consent · On Demand',
-    title: 'Fixed On Demand',
-    desc: 'Fixed per-payment amount, triggered on demand within the consent period.',
-    url: null,
-    subs: paymentSubs('multi-payments/fixed-on-demand'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Periodic',
-    title: 'Variable Periodic Schedule',
-    desc: 'Exactly one payment per calendar period, variable amount per payment. Suited to regular bills.',
-    url: null,
-    subs: paymentSubs('multi-payments/variable-periodic-schedule'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Periodic',
-    title: 'Fixed Periodic Schedule',
-    desc: 'Exactly one payment per calendar period at a fixed amount. Suited to standing payment arrangements.',
-    url: null,
-    subs: paymentSubs('multi-payments/fixed-periodic-schedule'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Defined',
-    title: 'Variable Defined Schedule',
-    desc: 'Payments locked to specific future dates set at consent time, variable amount per payment.',
-    url: null,
-    subs: paymentSubs('multi-payments/variable-defined-schedule'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Defined',
-    title: 'Fixed Defined Schedule',
-    desc: 'Payments locked to specific future dates at fixed amounts. Suited to instalment plans and known future obligations.',
-    url: null,
-    subs: paymentSubs('multi-payments/fixed-defined-schedule'),
-  },
-  {
-    tone: 'gold',
-    category: 'Multi-payment consent · Delegated SCA',
-    title: 'Delegated SCA',
-    desc: 'Multi-payment flows where strong customer authentication is delegated to the TPP at consent time.',
-    url: null,
-    subs: paymentSubs('multi-payments/delegated-sca'),
+    tone: 'violet',
+    category: 'Approval flow',
+    title: 'Multi-Authorization',
+    desc: 'Payment consents that need approval from more than one authorizer before payments can be made.',
+    url: `${SI_BASE}/multi-authorization`,
+    subs: [],
   },
   {
     tone: 'teal',
     category: 'Repayment',
     title: 'Refunds',
-    desc: 'Refund initiation against a previously-executed payment consent.',
+    desc: 'Retrieving the Debtor\'s payment account details after a payment, so that a merchant can refund the original payer.',
     url: null,
     subs: [
       { title: 'Requirements', hint: 'Validation rules and field-level constraints', url: `${SI_BASE}/refunds/requirements` },
@@ -112,19 +79,16 @@ const cards: CapCard[] = [
   },
   {
     tone: 'navy',
-    category: 'Sensitive data',
-    title: 'Personal Identifiable Information',
-    desc: 'How creditor and debtor PII is presented and validated across payment consents — encryption, payload structure, and per-LFI validation.',
-    url: `${SI_BASE}/personal-identifiable-information/`,
-    subs: [],
-  },
-  {
-    tone: 'violet',
-    category: 'Approval flow',
-    title: 'Multi-Authorization',
-    desc: 'Subsequent-authoriser flows for payments requiring approval from more than one customer.',
-    url: `${SI_BASE}/multi-authorization`,
-    subs: [],
+    category: 'Endpoints',
+    title: 'API Reference',
+    desc: 'The payment endpoints your TPP calls on the API Hub resource server.',
+    url: null,
+    subs: [
+      { title: 'POST /payments', hint: 'Create a Payment', url: `${SI_BASE}/open-api/payments` },
+      { title: 'GET /payments/{PaymentId}', hint: 'Get a Payment', url: `${SI_BASE}/open-api/payments-PaymentId` },
+      { title: 'GET /payments', hint: 'Get a PaymentId from an idempotency key', url: `${SI_BASE}/open-api/payments-idempotency` },
+      { title: 'GET /payment-consents/{ConsentId}/refund', hint: 'Get account details for a refund', url: `${SI_BASE}/open-api/payment-consents-ConsentId-refund` },
+    ],
   },
 ]
 </script>
@@ -165,64 +129,22 @@ const cards: CapCard[] = [
             What's included
           </div>
         </div>
-        <h3 class="ed-landing__role-h3">Single Instant Payment</h3>
-    <p class="ed-landing__role-body">A one-time payment initiated immediately upon consent authorisation. The TPP specifies a fixed creditor account and amount at consent time; the customer authorises and the payment is submitted in a single flow. Suitable for checkout payments, bill settlement, and any scenario where a single, known amount is being paid to a known recipient.</p>
+        <p class="ed-landing__role-body">Payments (Service Initiation) is organised into the sections below, each a top-level entry in the sidebar.</p>
 
-    <h3 class="ed-landing__role-h3">Multi-Payment Consents</h3>
-    <p class="ed-landing__role-body" style="margin-bottom: 1rem;">Multi-payment consents allow a TPP to initiate a series of payments over time under a single customer authorisation. The customer authorises the consent once; the TPP can then submit payments as needed within the rules defined at consent time. There are several variants, each suited to different use cases:</p>
+        <h3 class="ed-landing__role-h3">Domestic Payments</h3>
+        <p class="ed-landing__role-body">A <strong>Domestic Payment</strong> is a payment in UAE Dirham (<code>AED</code>) from a UAE bank account to a UAE bank account &mdash; it must meet both conditions. The section opens with an <a :href="`${DP_BASE}/`">overview</a> that sets out the definition and compares the payment types, then covers each one: Single Instant Payment, the six multi-payment consent types, and Delegated SCA. Payment Rails and Status applies to every Domestic Payment.</p>
 
-    <div class="ed-cov" role="table" style="grid-template-columns: minmax(12rem, 16rem) repeat(3, 1fr); margin-bottom: 1rem;">
-      <div class="ed-cov__row ed-cov__row--head" role="row">
-        <div class="ed-cov__cell ed-cov__cell--label">Consent Type</div>
-        <div class="ed-cov__cell">Amount</div>
-        <div class="ed-cov__cell">Timing</div>
-        <div class="ed-cov__cell">Creditor</div>
-      </div>
-      
-      <div class="ed-cov__row" role="row">
-        <div class="ed-cov__cell ed-cov__cell--label" style="text-align: left;"><strong>Variable On Demand</strong></div>
-        <div class="ed-cov__cell" style="text-align: left;">Variable, within limits</div>
-        <div class="ed-cov__cell" style="text-align: left;">On demand</div>
-        <div class="ed-cov__cell" style="text-align: left;">1–10 defined, or undefined</div>
-      </div>
-      <div class="ed-cov__row" role="row">
-        <div class="ed-cov__cell ed-cov__cell--label" style="text-align: left;"><strong>Fixed On Demand</strong></div>
-        <div class="ed-cov__cell" style="text-align: left;">Fixed per-payment</div>
-        <div class="ed-cov__cell" style="text-align: left;">On demand</div>
-        <div class="ed-cov__cell" style="text-align: left;">1 defined</div>
-      </div>
-      <div class="ed-cov__row" role="row">
-        <div class="ed-cov__cell ed-cov__cell--label" style="text-align: left;"><strong>Variable Periodic Schedule</strong></div>
-        <div class="ed-cov__cell" style="text-align: left;">Variable per payment</div>
-        <div class="ed-cov__cell" style="text-align: left;">Fixed schedule (1 per period)</div>
-        <div class="ed-cov__cell" style="text-align: left;">1 defined</div>
-      </div>
-      <div class="ed-cov__row" role="row">
-        <div class="ed-cov__cell ed-cov__cell--label" style="text-align: left;"><strong>Fixed Periodic Schedule</strong></div>
-        <div class="ed-cov__cell" style="text-align: left;">Fixed per payment</div>
-        <div class="ed-cov__cell" style="text-align: left;">Fixed schedule (1 per period)</div>
-        <div class="ed-cov__cell" style="text-align: left;">1 defined</div>
-      </div>
-      <div class="ed-cov__row" role="row">
-        <div class="ed-cov__cell ed-cov__cell--label" style="text-align: left;"><strong>Variable Defined Schedule</strong></div>
-        <div class="ed-cov__cell" style="text-align: left;">Variable per payment</div>
-        <div class="ed-cov__cell" style="text-align: left;">Defined dates</div>
-        <div class="ed-cov__cell" style="text-align: left;">1 defined</div>
-      </div>
-      <div class="ed-cov__row" role="row">
-        <div class="ed-cov__cell ed-cov__cell--label" style="text-align: left;"><strong>Fixed Defined Schedule</strong></div>
-        <div class="ed-cov__cell" style="text-align: left;">Fixed per payment</div>
-        <div class="ed-cov__cell" style="text-align: left;">Defined dates</div>
-        <div class="ed-cov__cell" style="text-align: left;">1 defined</div>
-      </div>
-    </div>
+        <h3 class="ed-landing__role-h3">Personal Identifiable Information</h3>
+        <p class="ed-landing__role-body">Every payment carries PII about who is paying and who is being paid &mdash; the Creditor, the optional Debtor Account, and Risk indicators. The section explains how your TPP structures, signs and encrypts PII at the two points it is sent &mdash; in the consent at <code>POST /par</code> and in each <code>POST /payments</code> &mdash; with a page each for the Debtor Account, the Creditor and Risk, and the PII schema for each request.</p>
 
-    <p class="ed-landing__role-body" style="margin-bottom: 0.85rem;"><strong>On Demand</strong> types let the TPP trigger payments at any time within the consent's period and limits, making them suitable for subscription billing, wallet top-ups, and discretionary recurring charges.</p>
-    <p class="ed-landing__role-body" style="margin-bottom: 0.85rem;"><strong>Periodic Schedule</strong> types enforce exactly one payment per calendar period (e.g. weekly, monthly), making them well suited to regular bills and standing payment arrangements.</p>
-    <p class="ed-landing__role-body"><strong>Defined Schedule</strong> types lock payments to specific future dates set at consent time, which is ideal for instalment plans and known future obligations.</p>
+        <h3 class="ed-landing__role-h3">Multi-Authorization</h3>
+        <p class="ed-landing__role-body">Payment journeys that require more than one authorizer: how TPPs and LFIs coordinate multi-authorization for a payment consent, and how the consent lifecycle is reflected in API calls and responses.</p>
 
-    <h3 class="ed-landing__role-h3">Delegated SCA</h3>
-    <p class="ed-landing__role-body">Delegated SCA is a variant of multi-payment consent where Strong Customer Authentication is performed by the TPP rather than the LFI. This enables a frictionless in-app payment experience &mdash; the customer authenticates once within the TPP's interface, and the LFI accepts that authentication for subsequent payments. Delegated SCA requires the TPP to hold an explicit delegation from the LFI and is subject to additional requirements. See <a href="/tech/tpp-standards/v2.1/banking/service-initiation/domestic-payments/multi-payments/delegated-sca/requirements">Delegated SCA</a> for details.</p>
+        <h3 class="ed-landing__role-h3">Refunds</h3>
+        <p class="ed-landing__role-body">Retrieving the Debtor&rsquo;s payment account details after a payment has been made, so that a merchant can refund the original payer. The consent must include the <code>ReadRefundAccount</code> permission, and the call uses a client credentials grant rather than a User redirect.</p>
+
+        <h3 class="ed-landing__role-h3">API Reference</h3>
+        <p class="ed-landing__role-body">The payment endpoints your TPP calls on the API Hub resource server: <code>POST /payments</code>, <code>GET /payments/{PaymentId}</code>, the <code>GET /payments</code> idempotency lookup, and <code>GET /payment-consents/{ConsentId}/refund</code>. The consent endpoints &mdash; <code>POST /par</code> and the <code>/payment-consents</code> operations &mdash; are documented under <a href="/tech/tpp-standards/v2.1/consent/">Consent</a>.</p>
       </div>
     </section>
 

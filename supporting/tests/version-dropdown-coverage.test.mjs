@@ -32,6 +32,17 @@ function parseVersions() {
   return match[1].split(',').map(v => v.trim().replace(/['"]/g, '')).filter(Boolean)
 }
 
+// Versions whose page tree is not mirrored yet (see SCAFFOLD_VERSIONS in
+// src/data/versions.ts). Missing pages at these versions are expected, so they
+// are skipped as dropdown targets — they still count as sources, so a page that
+// exists only at a scaffold version must be declared in ONLY_IN below.
+function parseScaffoldVersions() {
+  const src = readFileSync(VERSIONS_FILE, 'utf-8')
+  const match = src.match(/SCAFFOLD_VERSIONS[^=]*=\s*\[([^\]]*)\]/)
+  if (!match) throw new Error('Could not parse SCAFFOLD_VERSIONS from versions.ts')
+  return match[1].split(',').map(v => v.trim().replace(/['"]/g, '')).filter(Boolean)
+}
+
 // Pages that exist in some versions but not others, because the capability
 // they document was introduced (or withdrawn) at a version boundary.
 //
@@ -54,7 +65,7 @@ const ONLY_IN = [
   {
     pattern: '/tech/tpp-standards/{v}/banking/service-initiation/domestic-payments/overview/payment-timing',
     prefix: false,
-    versions: ['v2.2-rc2'],
+    versions: ['v2.2-rc2', 'v3.0-draft1'],
   },
   {
     pattern: '/tech/lfi-api-hub/{v}/banking/service-initiation/domestic-payments/overview/payment-timing',
@@ -65,13 +76,19 @@ const ONLY_IN = [
     // Overview, Requirements, User Experience, API Guide and the /bulk-payments API Reference
     pattern: '/tech/tpp-standards/{v}/banking/service-initiation/domestic-payments/bulk-batch-payments/',
     prefix: true,
-    versions: ['v2.2-rc2'],
+    versions: ['v2.2-rc2', 'v3.0-draft1'],
   },
   {
     // Overview, Requirements, User Experience, API Guide and the POST /payments (bulk body) API Reference
     pattern: '/tech/lfi-api-hub/{v}/banking/service-initiation/domestic-payments/bulk-batch-payments/',
     prefix: true,
     versions: ['v2.2-rc2'],
+  },
+  {
+    // International Payments — scoped for v3.0 (INTERNATIONAL_PAYMENTS_VERSIONS in src/data/sidebars/tpp.ts)
+    pattern: '/tech/tpp-standards/{v}/banking/service-initiation/international-payments/',
+    prefix: true,
+    versions: ['v3.0-draft1'],
   },
 ]
 
@@ -131,10 +148,12 @@ function resolveSitePath(routePath) {
 
 describe('VersionDropdown navigation never lands on a dead page', () => {
   let VERSIONS
+  let SCAFFOLD_VERSIONS
   let allFiles
 
   before(() => {
     VERSIONS = parseVersions()
+    SCAFFOLD_VERSIONS = parseScaffoldVersions()
     allFiles = walkVue(PAGES)
   })
 
@@ -154,6 +173,7 @@ describe('VersionDropdown navigation never lands on a dead page', () => {
 
       for (const targetVersion of VERSIONS) {
         if (targetVersion === sourceVersion) continue
+        if (SCAFFOLD_VERSIONS.includes(targetVersion)) continue
         const swapped = routePath.replace(`/${sourceVersion}/`, `/${targetVersion}/`)
         if (!resolveSitePath(swapped) && !allowedMissing(swapped, targetVersion)) {
           failures.push({ from: routePath, to: swapped, targetVersion })

@@ -15,7 +15,7 @@ function hasDataDeletionConfirmation(version: Version): boolean {
   return DATA_DELETION_CONFIRMATION_VERSIONS.includes(version)
 }
 
-const PAYMENT_TIMING_VERSIONS: readonly string[] = ['v2.2-rc2']
+const PAYMENT_TIMING_VERSIONS: readonly string[] = ['v2.2-rc2', 'v3.0-draft1']
 
 function hasPaymentTiming(version: Version): boolean {
   return PAYMENT_TIMING_VERSIONS.includes(version)
@@ -23,10 +23,44 @@ function hasPaymentTiming(version: Version): boolean {
 
 // Bulk/Batch Payments as a JSON Instructions array (OFP-001). v2.1 still
 // defines the unbuilt file-upload model, which these pages do not document.
-const BULK_BATCH_VERSIONS: readonly string[] = ['v2.2-rc2']
+const BULK_BATCH_VERSIONS: readonly string[] = ['v2.2-rc2', 'v3.0-draft1']
 
 function hasBulkBatchPayments(version: Version): boolean {
   return BULK_BATCH_VERSIONS.includes(version)
+}
+
+// International Payments — scoped for v3.0. Only the API Reference pages exist
+// so far; the rest of the section is structure for pages still to come.
+const INTERNATIONAL_PAYMENTS_VERSIONS: readonly string[] = ['v3.0-draft1']
+
+function hasInternationalPayments(version: Version): boolean {
+  return INTERNATIONAL_PAYMENTS_VERSIONS.includes(version)
+}
+
+function internationalPaymentsItems(base: string): SidebarItem[] {
+  return [
+    { text: 'Overview', link: `${base}/` },
+    {
+      text: 'Single Instant Payment',
+      collapsed: true,
+      items: multiPaymentItems(`${base}/single-instant-payment`),
+    },
+    {
+      text: 'Multi Payments',
+      collapsed: true,
+      items: [
+        { text: 'Fixed Periodic Schedule', collapsed: true, items: multiPaymentItems(`${base}/multi-payments/fixed-periodic-schedule`) },
+      ],
+    },
+    {
+      text: 'API Reference',
+      collapsed: true,
+      items: [
+        apiRef('GET', '/international-payments-discovery', `${base}/open-api/international-payments-discovery`),
+        apiRef('POST', '/par', `${base}/open-api/par`),
+      ],
+    },
+  ]
 }
 
 const ATTESTATION_CONSENTS = [
@@ -378,17 +412,7 @@ export const buildTppSidebar = (version: Version): SidebarItem[] => [
             text: 'Domestic Payments',
             collapsed: true,
             items: [
-               {
-                text: 'Overview',
-                collapsed: true,
-                items: [
-                  { text: 'Payment Rails and Status', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/overview/payment-status` },
-                  // Introduced in v2.2 — omitted from versions that predate it.
-                  ...(hasPaymentTiming(version)
-                    ? [{ text: 'Payment Timing', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/overview/payment-timing` }]
-                    : []),
-                ],
-              },
+              { text: 'Overview', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/` },
               {
                 text: 'Single Instant Payment',
                 collapsed: true,
@@ -415,8 +439,24 @@ export const buildTppSidebar = (version: Version): SidebarItem[] => [
                     items: bulkBatchItems(`${BASE}/${version}/banking/service-initiation/domestic-payments/bulk-batch-payments`),
                   }]
                 : []),
+              // Apply to every domestic payment type, so they follow the types
+              // rather than nesting under one. The URLs keep their original
+              // overview/ segment: many pages link to them.
+              { text: 'Payment Rails and Status', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/overview/payment-status` },
+              // Introduced in v2.2 — omitted from versions that predate it.
+              ...(hasPaymentTiming(version)
+                ? [{ text: 'Payment Timing', link: `${BASE}/${version}/banking/service-initiation/domestic-payments/overview/payment-timing` }]
+                : []),
             ],
           },
+          // Introduced in v3.0 — omitted from versions that predate it.
+          ...(hasInternationalPayments(version)
+            ? [{
+                text: 'International Payments',
+                collapsed: true,
+                items: internationalPaymentsItems(`${BASE}/${version}/banking/service-initiation/international-payments`),
+              }]
+            : []),
           {
             text: 'Personal Identifiable Information',
             collapsed: true,

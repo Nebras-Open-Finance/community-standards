@@ -48,7 +48,7 @@ before(async () => {
     export { buildTppSidebar } from ${JSON.stringify(join(SIDEBARS, 'tpp.ts'))}
     export { buildLfiSidebar } from ${JSON.stringify(join(SIDEBARS, 'lfi.ts'))}
     export { buildApiSpecsSidebar } from ${JSON.stringify(join(SIDEBARS, 'api-specs.ts'))}
-    export { VERSIONS } from ${JSON.stringify(VERSIONS_FILE)}
+    export { VERSIONS, SCAFFOLD_VERSIONS } from ${JSON.stringify(VERSIONS_FILE)}
     export { getEndpointBySlug } from ${JSON.stringify(ENDPOINTS_INDEX)}
     export { ERRATA_SECTIONS, errataVersions } from ${JSON.stringify(ERRATAS_FILE)}
     export { VERSION_CHANGES, specUrl, changelogVersions } from ${JSON.stringify(VERSION_CHANGES_FILE)}
@@ -138,6 +138,9 @@ describe('Link integrity — sidebars, chrome, and errata banners', () => {
       const failures = []
       let total = 0
       for (const v of bundle.VERSIONS) {
+        // A scaffold version's sidebar is structure ahead of its pages — see
+        // SCAFFOLD_VERSIONS in src/data/versions.ts.
+        if (bundle.SCAFFOLD_VERSIONS.includes(v)) continue
         const links = collectSidebarLinks(build(v))
         total += links.length
         for (const link of links) {

@@ -1,4 +1,4 @@
-export const VERSIONS = ['v2.1', 'v2.2-rc2'] as const
+export const VERSIONS = ['v2.1', 'v2.2-rc2', 'v3.0-draft1'] as const
 
 export type Version = (typeof VERSIONS)[number]
 
@@ -8,10 +8,23 @@ export const CURRENT_VERSION: Version = 'v2.1'
 
 // Versions that are published for review but not ratified. Draft versions get
 // a banner and a dropdown chip, and are excluded from search and the sitemap.
-export const DRAFT_VERSIONS: readonly Version[] = ['v2.2-rc2']
+export const DRAFT_VERSIONS: readonly Version[] = ['v2.2-rc2', 'v3.0-draft1']
 
 export function isDraftVersion(v: string): boolean {
   return (DRAFT_VERSIONS as readonly string[]).includes(v)
+}
+
+// Versions whose page tree has not yet been mirrored from the version before.
+// Only the pages written for the version exist, but its sidebars show the full
+// structure, so most sidebar links — and a version switch from most pages —
+// land on a 404 until the tree is cloned. The sidebar-link and version-parity
+// tests skip these versions. Remove a version once its tree is mirrored.
+export const SCAFFOLD_VERSIONS: readonly Version[] = ['v3.0-draft1']
+
+// Unratified versions come in two stages: a `-draftN` working draft, then a
+// `-rcN` release candidate. The banner and the dropdown chip name the stage.
+export function isReleaseCandidate(v: string): boolean {
+  return /-rc\d+$/.test(v)
 }
 
 // The version string that appears in the standard itself — consent URNs
@@ -24,6 +37,7 @@ export function isDraftVersion(v: string): boolean {
 export const PROTOCOL_VERSION: Record<Version, string> = {
   'v2.1': 'v2.1',
   'v2.2-rc2': 'v2.2',
+  'v3.0-draft1': 'v3.0',
 }
 
 // Which folder(s) in the api-specs repo each version's OpenAPI files come from,
@@ -47,9 +61,13 @@ export const PROTOCOL_VERSION: Record<Version, string> = {
 // rc2 standards documents and falls back to rc1 for anything rc2 did not
 // republish. The upstream branch the folders are read from is set by the
 // tracked `.specs-branch` file at the repo root.
+//
+// v3.0-draft1 has so far republished only the Authorization Endpoints standards
+// document; every other spec falls back to v2.2, then v2.1.
 export const SPEC_FOLDER: Record<Version, readonly string[]> = {
   'v2.1': ['v2.1'],
   'v2.2-rc2': ['v2.2-rc2', 'v2.1'],
+  'v3.0-draft1': ['v3.0-draft1', 'v2.2-rc2', 'v2.1'],
 }
 
 // Which field-map export each version reads, as a directory under public/api/.
@@ -63,6 +81,7 @@ export const SPEC_FOLDER: Record<Version, readonly string[]> = {
 export const FIELD_MAP_DIR: Record<Version, string> = {
   'v2.1': 'field-map/v2.1',
   'v2.2-rc2': 'field-map/v2.1',
+  'v3.0-draft1': 'field-map/v2.1',
 }
 
 // Maps each Ozone Connect version to the TPP Standards versions it supports.
@@ -71,4 +90,5 @@ export const FIELD_MAP_DIR: Record<Version, string> = {
 export const VERSION_TPP_COMPATIBILITY: Record<Version, readonly Version[]> = {
   'v2.1': ['v2.1'],
   'v2.2-rc2': ['v2.2-rc2', 'v2.1'],
+  'v3.0-draft1': ['v3.0-draft1', 'v2.2-rc2', 'v2.1'],
 }
