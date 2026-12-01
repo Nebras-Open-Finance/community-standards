@@ -21,11 +21,12 @@
 //
 // Rows are rolled up only across dimensions the dashboard never reads (the
 // exact response-code group, and the raw URL once it is parsed into
-// family/version/endpoint). Response times on /metrics are an unweighted mean
-// of each raw row's average, so every summary row carries `rtSum` (the sum of
-// those per-row averages) and `rtN` (how many raw rows it absorbed) — the
-// dashboard divides the two and gets exactly the figure it computed from the
-// raw log.
+// family/version/endpoint). Response times on /metrics are a per-call mean —
+// total execution time divided by total calls — so every summary row carries
+// `rtSum` (the execution time, in ms, of the calls it absorbed) and `rtN` (how
+// many timed calls that was). The dashboard divides Σ rtSum by Σ rtN, so a day
+// with one slow call weighs no more than that one call. `records` counts the
+// raw log rows a summary row absorbed, for the dashboard's record count.
 
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -71,10 +72,14 @@ function parseUrl(url) {
   }
 }
 
-const SUMMARY_FIELDS = ['period', 'lfi', 'tpp', 'family', 'version', 'endpoint', 'method', 'ok', 'volume', 'rtSum', 'rtN']
+const SUMMARY_FIELDS = ['period', 'lfi', 'tpp', 'family', 'version', 'endpoint', 'method', 'ok', 'volume', 'rtSum', 'rtN', 'records']
 const DICT_FIELDS = ['period', 'lfi', 'tpp', 'family', 'version', 'endpoint', 'method']
 
 const parsedUrls = new Map()
+
+// A log row's calls count towards response time only when it records both
+// calls and their execution time; otherwise they would dilute the mean.
+const isTimed = (row) => (row.totalapicalls ?? 0) > 0 && typeof row.executiontime === 'number'
 
 function rollUp(rows, periodOf) {
   const groups = new Map()
@@ -93,12 +98,15 @@ function rollUp(rows, periodOf) {
     }
     const key = DICT_FIELDS.map((f) => dims[f]).join('\u0000') + `\u0000${dims.ok}`
     let group = groups.get(key)
-    if (!group) groups.set(key, (group = { ...dims, volume: 0, rtSum: 0, rtN: 0 }))
+    if (!group) groups.set(key, (group = { ...dims, volume: 0, rtSum: 0, rtN: 0, records: 0 }))
 
     const volume = row.totalapicalls ?? 0
     group.volume += volume
-    group.rtSum += volume > 0 ? Math.round((row.executiontime ?? 0) / volume) : 0
-    group.rtN += 1
+    if (isTimed(row)) {
+      group.rtSum += row.executiontime
+      group.rtN += volume
+    }
+    group.records += 1
   }
   return [...groups.values()]
 }
@@ -121,11 +129,14 @@ function encodeTable(rows) {
 // A roll-up must preserve every total the dashboard derives from it.
 function assertTotalsPreserved(label, rows) {
   const sum = (arr, fn) => arr.reduce((s, r) => s + fn(r), 0)
+  const timed = apiLog.filter(isTimed)
   const expected = {
     volume: sum(apiLog, (r) => r.totalapicalls ?? 0),
-    rtN: apiLog.length,
+    rtSum: sum(timed, (r) => r.executiontime),
+    rtN: sum(timed, (r) => r.totalapicalls),
+    records: apiLog.length,
   }
-  const actual = { volume: sum(rows, (r) => r.volume), rtN: sum(rows, (r) => r.rtN) }
+  const actual = Object.fromEntries(Object.keys(expected).map((k) => [k, sum(rows, (r) => r[k])]))
   for (const k of Object.keys(expected)) {
     if (expected[k] !== actual[k]) {
       console.error(`[build-metrics] ${label} roll-up lost data: ${k} ${actual[k]} != ${expected[k]}`)

@@ -104,9 +104,9 @@ const visibleCharts = computed<ChartConfig[]>(() => {
 })
 
 // API rows are build-time roll-ups, so their record count is the number of
-// raw log rows they absorbed (`rtN`), not the number of summary rows.
+// raw log rows they absorbed (`records`), not the number of summary rows.
 function rawRecordCount(rows: readonly ApiRow[]): number {
-  return rows.reduce((s, r) => s + r.rtN, 0)
+  return rows.reduce((s, r) => s + r.records, 0)
 }
 
 const recordCount = computed<number>(() => {

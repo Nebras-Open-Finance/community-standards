@@ -86,9 +86,9 @@ function getAvgMs(row: AnyRow): number {
   return typeof v === 'number' ? v : 0
 }
 
-// Each row rolls up `rtN` raw log rows whose average response times sum to
-// `rtSum`. Averages are taken as Σ rtSum / Σ rtN, so they equal the mean over
-// the raw rows however coarsely the data was rolled up.
+// Each row rolls up `rtN` timed calls whose execution times total `rtSum` ms.
+// Averages are taken as Σ rtSum / Σ rtN, so they are the per-call mean
+// however coarsely the data was rolled up.
 function getRtSum(row: AnyRow): number {
   const v = (row as { rtSum?: unknown }).rtSum
   return typeof v === 'number' ? v : 0

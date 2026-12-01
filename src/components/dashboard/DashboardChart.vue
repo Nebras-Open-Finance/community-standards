@@ -149,7 +149,7 @@ const slowestEndpoints = computed<RankedEndpoint[]>(() => {
     const method = r.method === 'Unknown' ? '' : r.method
     const key = `${method} ${endpoint}`
     const slot = byEndpoint[key] ?? (byEndpoint[key] = { method, endpoint, total: 0, n: 0 })
-    // Weighted by raw rows — see `meanResponseMs` in the store.
+    // Per-call mean (total time / total calls) — see `meanResponseMs` in the store.
     slot.total += r.rtSum
     slot.n += r.rtN
   }

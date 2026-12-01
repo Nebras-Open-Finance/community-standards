@@ -42,6 +42,7 @@ interface SummaryRow {
   volume:   number
   rtSum:    number
   rtN:      number
+  records:  number
 }
 
 interface MonthlySummary {
@@ -114,11 +115,13 @@ export interface ApiRow {
   p50:      number
   p95:      number
   p99:      number
-  /** Sum of the per-raw-row average response times this row absorbed. */
+  /** Total execution time, in ms, of the timed calls this row absorbed. */
   rtSum:    number
-  /** Number of raw log rows this row absorbed. Response-time averages are
-   *  `Σ rtSum / Σ rtN` — see `meanResponseMs`. */
+  /** Number of timed calls this row absorbed. Response-time averages are
+   *  `Σ rtSum / Σ rtN` (a per-call mean) — see `meanResponseMs`. */
   rtN:      number
+  /** Number of raw log rows this row absorbed. */
+  records:  number
 }
 
 export type PaymentStatusGroup = 'Successful' | 'Failed' | 'Pending'
@@ -266,11 +269,12 @@ function transformApiRow(row: SummaryRow): ApiRow {
     p99: Math.round(avgMs * 2.2),
     rtSum:    row.rtSum,
     rtN:      row.rtN,
+    records:  row.records,
   }
 }
 
-// Average response time over summary rows, weighted so the result equals the
-// unweighted mean over the raw log rows they absorbed.
+// Average response time over summary rows: their total execution time divided
+// by their total timed calls, so every call carries equal weight.
 export function meanResponseMs(rows: readonly ApiRow[]): number {
   let sum = 0
   let n = 0
