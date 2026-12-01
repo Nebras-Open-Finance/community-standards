@@ -82,8 +82,8 @@ const lfiConsentOps: FcConsentOp[] = [
 // Per-Ozone-path annotations: the permission(s) that authorise the endpoint and
 // the TPP-facing (API Hub resource server) path a TPP calls through the Hub.
 // TPP-facing paths mirror the Ozone Connect paths except that Ozone Connect's
-// customer endpoints surface as `/parties` on the TPP standards API, and account
-// product configuration has no direct TPP-facing equivalent (tppPath omitted).
+// customer endpoints surface as `/parties` on the TPP standards API, and Ozone
+// Connect's plural `/products` surfaces as the singular `/product`.
 const ANNOTATIONS: Record<string, { permissions: string[]; tppPath?: string }> = {
   '/accounts': { permissions: ['ReadAccountsBasic', 'ReadAccountsDetail'], tppPath: '/accounts' },
   '/accounts/{AccountId}': { permissions: ['ReadAccountsBasic', 'ReadAccountsDetail'], tppPath: '/accounts/{AccountId}' },
@@ -92,7 +92,7 @@ const ANNOTATIONS: Record<string, { permissions: string[]; tppPath?: string }> =
   '/customer': { permissions: ['ReadPartyUser', 'ReadPartyUserIdentity'], tppPath: '/parties' },
   '/accounts/{AccountId}/customer': { permissions: ['ReadParty'], tppPath: '/accounts/{AccountId}/parties' },
   '/accounts/{AccountId}/direct-debits': { permissions: ['ReadDirectDebits'], tppPath: '/accounts/{AccountId}/direct-debits' },
-  '/accounts/{AccountId}/products': { permissions: ['ReadProduct', 'ReadProductFinanceRates'] },
+  '/accounts/{AccountId}/products': { permissions: ['ReadProduct', 'ReadProductFinanceRates'], tppPath: '/accounts/{AccountId}/product' },
   '/accounts/{AccountId}/scheduled-payments': { permissions: ['ReadScheduledPaymentsBasic', 'ReadScheduledPaymentsDetail'], tppPath: '/accounts/{AccountId}/scheduled-payments' },
   '/accounts/{AccountId}/standing-orders': { permissions: ['ReadStandingOrdersBasic', 'ReadStandingOrdersDetail'], tppPath: '/accounts/{AccountId}/standing-orders' },
   '/accounts/{AccountId}/statements': { permissions: ['ReadStatements'], tppPath: '/accounts/{AccountId}/statements' },
