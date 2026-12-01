@@ -58,7 +58,7 @@ const year: number = new Date().getFullYear()
     </div>
 
     <div class="ed-footer__base">
-      <span>&copy; {{ year }} &middot; Community project &middot; Not an official CBUAE publication</span>
+      <span>&copy; {{ year }} &middot; Community project &middot; Official site for UAE Open Finance from v3.0 onwards</span>
       <span class="ed-footer__base-mono">Authors &middot; Thomas Catchpole &amp; Nowaier AlQahtani</span>
     </div>
   </footer>

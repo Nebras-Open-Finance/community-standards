@@ -546,7 +546,7 @@ const communityWays: readonly CommunityItem[] = [
             <p class="ed-hero__sub">
               Insights, tools, and live ecosystem data for everyone building on &mdash; and
               powering &mdash; the UAE&rsquo;s Open Finance framework. Community-driven and
-              open source. <strong>Not official.</strong>
+              open source. <strong>The official site for UAE Open Finance from v3.0 onwards.</strong>
             </p>
             <div class="ed-hero__cta-row">
               <a class="ed-btn ed-btn--ink" href="/tech/tpp-standards/">Open Finance Standards</a>
