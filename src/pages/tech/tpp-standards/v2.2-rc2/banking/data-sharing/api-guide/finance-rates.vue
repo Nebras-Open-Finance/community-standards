@@ -25,7 +25,7 @@ const exampleCleartextResponse = `{
     ]
   },
   "Links": {
-    "Self": "https://rs1.altareq1.sandbox.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/product"
+    "Self": "https://rs1.altareq1.sandbox.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/product"
   },
   "Meta": { "TotalPages": 1 }
 }
@@ -44,7 +44,7 @@ const exampleEncryptedResponse = `{
     ]
   },
   "Links": {
-    "Self": "https://rs1.altareq1.sandbox.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/product"
+    "Self": "https://rs1.altareq1.sandbox.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/product"
   },
   "Meta": { "TotalPages": 1 }
 }
@@ -53,7 +53,7 @@ const exampleEncryptedResponse = `{
 const step1Node = `import crypto from 'node:crypto'
 
 const productResponse = await fetch(
-  \`\${LFI_API_BASE}/open-finance/v2.2/accounts/\${accountId}/product\`,
+  \`\${LFI_API_BASE}/open-finance/account-information/v2.2/accounts/\${accountId}/product\`,
   {
     headers: {
       Authorization:                \`Bearer \${access_token}\`,
@@ -72,7 +72,7 @@ const product = Product[0]
 const step1Python = `import uuid, httpx
 
 product_response = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.2/accounts/{account_id}/product",
+    f"{LFI_API_BASE}/open-finance/account-information/v2.2/accounts/{account_id}/product",
     headers={
         "Authorization":                f"Bearer {access_token}",
         "x-fapi-interaction-id":        str(uuid.uuid4()),

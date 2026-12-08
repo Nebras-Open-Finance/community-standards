@@ -5,7 +5,7 @@ meta:
 </route>
 
 <script setup lang="ts">
-const accessTokenRequest = `GET /open-finance/v2.1/accounts HTTP/1.1
+const accessTokenRequest = `GET /open-finance/account-information/v2.1/accounts HTTP/1.1
 Authorization: Bearer <access_token>`
 </script>
 

@@ -353,7 +353,7 @@ const step8Node = `import crypto from 'node:crypto'
 
 const LFI_API_BASE = process.env.LFI_API_BASE_URL!  // resource server base URL from .well-known
 
-const accountsResponse = await fetch(\`\${LFI_API_BASE}/open-finance/v2.2/accounts\`, {
+const accountsResponse = await fetch(\`\${LFI_API_BASE}/open-finance/account-information/v2.2/accounts\`, {
   headers: {
     Authorization:                \`Bearer \${access_token}\`,
     'x-fapi-interaction-id':      crypto.randomUUID(),
@@ -373,7 +373,7 @@ const accountId = accounts[0].AccountId
 const step8Python = `import uuid
 
 accounts_response = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.2/accounts",
+    f"{LFI_API_BASE}/open-finance/account-information/v2.2/accounts",
     headers={
         "Authorization":                f"Bearer {access_token}",
         "x-fapi-interaction-id":        str(uuid.uuid4()),
@@ -389,7 +389,7 @@ account_id = accounts[0]["AccountId"]
 `
 
 const step9Node = `const balancesResponse = await fetch(
-  \`\${LFI_API_BASE}/open-finance/v2.2/accounts/\${accountId}/balances\`,
+  \`\${LFI_API_BASE}/open-finance/account-information/v2.2/accounts/\${accountId}/balances\`,
   {
     headers: {
       Authorization:                \`Bearer \${access_token}\`,
@@ -406,7 +406,7 @@ const { Data: { Balance } } = await balancesResponse.json()
 `
 
 const step9Python = `balances_response = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.2/accounts/{account_id}/balances",
+    f"{LFI_API_BASE}/open-finance/account-information/v2.2/accounts/{account_id}/balances",
     headers={
         "Authorization":                f"Bearer {access_token}",
         "x-fapi-interaction-id":        str(uuid.uuid4()),

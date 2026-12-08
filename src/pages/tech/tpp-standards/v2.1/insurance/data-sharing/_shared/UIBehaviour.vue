@@ -1,5 +1,5 @@
 <template>
-  <h3>Permissions and Data Access</h3>
+  <h3 id="permissions-and-data-access">Permissions and Data Access</h3>
 
   <EdProse>
     For Insurance Data Sharing, the <code>Permissions</code> field is an array of

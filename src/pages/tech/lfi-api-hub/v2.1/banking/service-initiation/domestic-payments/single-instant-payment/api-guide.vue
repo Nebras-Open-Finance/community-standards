@@ -390,7 +390,7 @@ const errorResponseExample = `{
 `
 
 const patchSettlementExample = `{
-  "paymentResponse.status": "AcceptedSettlementCompleted",
+  "paymentResponse.status": "AcceptedWithoutPosting",
   "paymentResponse.paymentTransactionId": "de857816-3016-4567-86b6-8f418e36fb27"
 }
 `
@@ -398,10 +398,10 @@ const patchSettlementExample = `{
 const patchRailRejectionExample = `{
   "paymentResponse.status": "Rejected",
   "paymentResponse.paymentTransactionId": "de857816-3016-4567-86b6-8f418e36fb27",
-  "paymentResponse.RejectReasonCode": [
+  "paymentResponse.rejectReasonCode": [
     {
-      "Code": "AANI.AM04",
-      "Message": "Payment request cannot be executed as insufficient funds at debtor account."
+      "code": "AANI.AM04",
+      "message": "Payment request cannot be executed as insufficient funds at debtor account."
     }
   ]
 }
@@ -409,10 +409,10 @@ const patchRailRejectionExample = `{
 
 const patchScreeningRejectionExample = `{
   "paymentResponse.status": "Rejected",
-  "paymentResponse.RejectReasonCode": [
+  "paymentResponse.rejectReasonCode": [
     {
-      "Code": "LFI.ScreeningRejected",
-      "Message": "Payment rejected by LFI screening controls."
+      "code": "LFI.ScreeningRejected",
+      "message": "Payment rejected by LFI screening controls."
     }
   ]
 }
@@ -1021,10 +1021,10 @@ const fapiHeaderTabs = [
         <table>
           <thead><tr><th>Stage</th><th>LFI behaviour</th><th>Reference</th></tr></thead>
           <tbody>
-            <tr><td>Screening</td><td>Run the LFI's standard fraud / sanctions / AML controls on the payment record. SHOULD complete within 3 seconds. On a screening failure, immediately PATCH the payment to <code>Rejected</code> with an <code>LFI.</code>-namespaced reject reason</td><td><a href="./requirements#screening-checks">Screening Checks</a></td></tr>
+            <tr><td>Screening</td><td>Run the LFI's standard fraud / sanctions / AML controls on the payment record. MUST complete, and the payment MUST be submitted to the rail, within 3 seconds of the <code>201</code>. On a screening failure, immediately PATCH the payment to <code>Rejected</code> with an <code>LFI.</code>-namespaced reject reason</td><td><a href="./requirements#screening-checks">Screening Checks</a></td></tr>
             <tr><td>Rail submission</td><td>Submit to AANI as primary. Fall back to UAEFTS automatically if AANI is unavailable or the receiving bank cannot receive via AANI &mdash; no TPP/customer intervention</td><td><a href="./requirements#rail-submission">Rail Submission</a></td></tr>
-            <tr><td>Status propagation</td><td>On every rail status change that maps to an Open Finance status, call <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a> on the API Hub Consent Manager. Once AANI/UAEFTS assigns the end-to-end identifier, include it as <code>paymentTransactionId</code> on the next PATCH</td><td><a href="/tech/lfi-api-hub/v2.1/banking/service-initiation/domestic-payments/overview/payment-status">Payment Status</a></td></tr>
-            <tr><td>Rail rejection</td><td>If the rail rejects the payment, PATCH <code>paymentResponse.status: Rejected</code> with <code>RejectReasonCode.Code</code> namespaced as <code>AANI.</code> or <code>FTS.</code> and a sanitised <code>Message</code> for relay to the TPP</td><td><a href="./requirements#rail-submission">Rail Submission</a></td></tr>
+            <tr><td>Status propagation</td><td>On submission to AANI or UAEFTS, SHOULD call <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log-id" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a> on the API Hub Consent Manager with <code>AcceptedSettlementCompleted</code>. Immediately on the rail&rsquo;s response, MUST PATCH the terminal status. Send one PATCH at a time per payment. Once AANI/UAEFTS assigns the end-to-end identifier, include it as <code>paymentTransactionId</code> on the next PATCH</td><td><a href="/tech/lfi-api-hub/v2.1/banking/service-initiation/domestic-payments/overview/payment-status">Payment Status</a></td></tr>
+            <tr><td>Rail rejection</td><td>If the rail rejects the payment, PATCH <code>paymentResponse.status: Rejected</code> with <code>rejectReasonCode.code</code> namespaced as <code>AANI.</code> or <code>FTS.</code> and a sanitised <code>message</code> for relay to the TPP</td><td><a href="./requirements#rail-submission">Rail Submission</a></td></tr>
             <tr><td>Status retrieval</td><td>Continue serving <a href="/tech/lfi-api-hub/v2.1/banking/service-initiation/open-api/payments-PaymentId" class="endpoint"><span class="http-method http-method--get">GET</span><code>/payments/{paymentId}</code></a> for at least 1 year, with <code>Status</code> and <code>paymentTransactionId</code> consistent with the most recent PATCH</td><td><a href="#behavioural-rules">GET <code>/payments/{paymentId}</code> rules below</a></td></tr>
           </tbody>
         </table>
@@ -1032,7 +1032,10 @@ const fapiHeaderTabs = [
 
       <EdProse>
         PATCH delivery is durable: retry transient <code>5xx</code>/timeout failures with exponential
-        backoff; raise <code>4xx</code> failures for operational investigation rather than retrying.
+        backoff, and if retries continue to fail, raise a ticket with the
+        <a href="/support-service-desk">Nebras Open Finance Service Desk</a>. Do not retry a
+        <code>4xx</code>; raise a Service Desk ticket immediately. Send one PATCH at a time per
+        payment &mdash; wait for the API Hub to respond before sending the next.
       </EdProse>
     </EdSectionBand>
 
@@ -1096,16 +1099,16 @@ const fapiHeaderTabs = [
           <tbody>
             <tr><td><code>paymentResponse.status</code></td><td>string</td><td>Yes</td><td><code>Pending</code>, <code>AcceptedSettlementCompleted</code>, <code>AcceptedCreditSettlementCompleted</code>, <code>AcceptedWithoutPosting</code>, or <code>Rejected</code>. See <a href="/tech/lfi-api-hub/v2.1/banking/service-initiation/domestic-payments/overview/payment-status">Payment Status</a></td></tr>
             <tr><td><code>paymentResponse.paymentTransactionId</code></td><td>string</td><td>Conditional</td><td>The end-to-end identifier assigned by the rail (AANI or UAEFTS). Set on the first PATCH that carries it; once set, MUST NOT change</td></tr>
-            <tr><td><code>paymentResponse.OpenFinanceBilling.numberOfSuccessfulTransactions</code></td><td>integer</td><td>No</td><td>Number of successful transactions (typically <code>1</code> for a Single Instant Payment)</td></tr>
-            <tr><td><code>paymentResponse.RejectReasonCode[]</code></td><td>array</td><td>Conditional</td><td>Required when <code>paymentResponse.status</code> is <code>Rejected</code>. Append new reasons rather than replacing &mdash; preserves history</td></tr>
-            <tr><td><code>paymentResponse.RejectReasonCode[].Code</code></td><td>string</td><td>Yes (in array)</td><td>Namespaced rejection code: <code>LFI.&hellip;</code> for an LFI-side rejection (e.g. screening), <code>AANI.&hellip;</code> or <code>FTS.&hellip;</code> for a rail rejection. Pattern: <code>^(LFI|AANI|FTS)\.[A-Za-z0-9]+$</code></td></tr>
-            <tr><td><code>paymentResponse.RejectReasonCode[].Message</code></td><td>string</td><td>Yes (in array)</td><td>Sanitised, customer-relayable description. MUST NOT reveal detection logic, sanctions matches, or internal case identifiers</td></tr>
+            <tr><td><code>paymentResponse.OpenFinanceBilling.NumberOfSuccessfulTransactions</code></td><td>integer</td><td>No</td><td>Number of successful transactions (typically <code>1</code> for a Single Instant Payment)</td></tr>
+            <tr><td><code>paymentResponse.rejectReasonCode[]</code></td><td>array</td><td>Conditional</td><td>Required when <code>paymentResponse.status</code> is <code>Rejected</code>. Append new reasons rather than replacing &mdash; preserves history</td></tr>
+            <tr><td><code>paymentResponse.rejectReasonCode[].code</code></td><td>string</td><td>Yes (in array)</td><td>Namespaced rejection code: <code>LFI.&hellip;</code> for an LFI-side rejection (e.g. screening), <code>AANI.&hellip;</code> or <code>FTS.&hellip;</code> for a rail rejection. Pattern: <code>^(LFI|AANI|FTS)\.[A-Za-z0-9]+$</code></td></tr>
+            <tr><td><code>paymentResponse.rejectReasonCode[].message</code></td><td>string</td><td>Yes (in array)</td><td>Sanitised, customer-relayable description. MUST NOT reveal detection logic, sanctions matches, or internal case identifiers</td></tr>
           </tbody>
         </table>
       </EdRefTable>
 
-      <h4 class="ed-doc__subhead ed-doc__subhead--small">Example &mdash; successful settlement</h4>
-      <EdCode :code="patchSettlementExample" lang="json" filename="successful settlement" />
+      <h4 class="ed-doc__subhead ed-doc__subhead--small">Example &mdash; successful settlement on AANI</h4>
+      <EdCode :code="patchSettlementExample" lang="json" filename="successful settlement on AANI" />
 
       <h4 class="ed-doc__subhead ed-doc__subhead--small">Example &mdash; rail rejection</h4>
       <EdCode :code="patchRailRejectionExample" lang="json" filename="rail rejection" />
@@ -1117,7 +1120,7 @@ const fapiHeaderTabs = [
       <EdProse><code>Content-Type: application/json</code></EdProse>
       <EdProse>
         A successful PATCH returns <code>204 No Content</code> with no body. See the
-        <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log">PATCH
+        <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log-id">PATCH
         <code>/payment-log/:id</code> API Reference</a> for the full schema.
       </EdProse>
     </EdSectionBand>
@@ -1177,7 +1180,7 @@ const fapiHeaderTabs = [
           <thead><tr><th>#</th><th>Rule</th></tr></thead>
           <tbody>
             <tr><td>1</td><td><strong>Sustain period</strong> &mdash; Serve <span class="endpoint"><span class="http-method http-method--get">GET</span><code>/payments/{paymentId}</code></span> for at least <strong>1 year from the payment's creation date</strong>. Within this window, the response MUST reflect the current status, including any later screening, rail, or reversal outcomes</td></tr>
-            <tr><td>2</td><td><strong>Status consistency with the API Hub</strong> &mdash; The <code>Status</code> returned MUST exactly match the most recent value PATCHed to the API Hub Consent Manager via <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a>. Any change in the LFI's systems MUST be reflected on both surfaces before it becomes observable to the TPP</td></tr>
+            <tr><td>2</td><td><strong>Status consistency with the API Hub</strong> &mdash; The <code>Status</code> returned MUST exactly match the most recent value PATCHed to the API Hub Consent Manager via <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log-id" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a>. Any change in the LFI's systems MUST be reflected on both surfaces before it becomes observable to the TPP</td></tr>
             <tr><td>3</td><td><strong><code>paymentTransactionId</code> consistency</strong> &mdash; Once the rail has assigned the end-to-end identifier and the LFI has PATCHed it to the Consent Manager, this endpoint MUST return the same value. Before assignment, omit the field entirely &mdash; do not return an empty string</td></tr>
           </tbody>
         </table>

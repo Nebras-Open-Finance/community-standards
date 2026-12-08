@@ -9,8 +9,25 @@ meta:
 <script setup lang="ts">
 import { ref } from 'vue'
 
-// Theme of the AlTareq Connections wireframe only — independent of the site theme.
+// Theme of the AlTareq Connections wireframes only — independent of the site theme.
+// Shared by the settings and connections screens so they switch together.
 const cmiDark = ref(false)
+
+// Tapping AlTareq Connections on the settings screen briefly highlights the
+// connections preview beside it (scrolling to it when the two are stacked).
+const connectionsPreview = ref<HTMLElement | null>(null)
+const flashConnections = ref(false)
+let flashTimer: ReturnType<typeof setTimeout> | undefined
+
+function openConnections() {
+  connectionsPreview.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  flashConnections.value = false
+  clearTimeout(flashTimer)
+  requestAnimationFrame(() => {
+    flashConnections.value = true
+    flashTimer = setTimeout(() => { flashConnections.value = false }, 1600)
+  })
+}
 
 interface CmiExample {
   num: number
@@ -70,13 +87,30 @@ const examples: CmiExample[] = [
       tone="cream"
     >
       <EdProse>
-        The component below shows the AlTareq Connections page filtered to payment consents. Tap
-        any consent card to open its details and manage it.
+        The settings screen shows where customers find <strong>AlTareq Connections</strong> in your
+        app; tapping it leads to the AlTareq Connections page, filtered here to payment consents.
+        Tap any consent card to open its details and manage it. See the
+        <RouterLink to="/tech/tpp-standards/v2.1/consent/consent-management-interface/bank-service-initiation/requirements#naming">naming requirements</RouterLink>
+        for how the entry point and page must be labelled.
       </EdProse>
 
       <ClientOnly>
         <div class="ed-doc__previews">
           <figure class="ed-doc__preview">
+            <figcaption class="ed-doc__preview-caption">App settings</figcaption>
+            <ConsentManagementSettings
+              v-model:dark="cmiDark"
+              theme-toggle
+              perspective="tpp"
+              @open="openConnections"
+            />
+          </figure>
+          <figure
+            ref="connectionsPreview"
+            class="ed-doc__preview ed-doc__preview--target"
+            :class="{ 'is-flash': flashConnections }"
+          >
+            <figcaption class="ed-doc__preview-caption">AlTareq Connections</figcaption>
             <ConsentManagementConnections v-model:dark="cmiDark" theme-toggle mode="payments" />
           </figure>
         </div>
@@ -189,6 +223,7 @@ const examples: CmiExample[] = [
   flex-wrap: wrap;
   gap: 2.5rem;
   justify-content: center;
+  align-items: flex-start;
   margin-top: 1.5rem;
 }
 .ed-doc__preview {
@@ -198,6 +233,13 @@ const examples: CmiExample[] = [
   gap: 0.85rem;
   margin: 0;
 }
+
+.ed-doc__preview--target {
+  outline: 2px solid transparent;
+  outline-offset: 10px;
+  transition: outline-color 0.4s ease;
+}
+.ed-doc__preview--target.is-flash { outline-color: var(--at-teal); }
 .ed-doc__preview-caption {
   width: 100%;
   max-width: 360px;

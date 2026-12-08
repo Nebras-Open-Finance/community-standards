@@ -27,7 +27,7 @@ const examplePayload = computed(() => `{
     },
     "Links": {
       "Self": "https://api.lfi.example/open-finance/payment/${protocolVersion.value}/payments/83b47199-90c2-4c05-9ef1-aeae68b0fc7c",
-      "Related": "https://api.lfi.example/open-finance/${protocolVersion.value}/payment-consents/b8f42378-10ac-46a1-8d20-4e020484216d"
+      "Related": "https://api.lfi.example/open-finance/payment/${protocolVersion.value}/payment-consents/b8f42378-10ac-46a1-8d20-4e020484216d"
     }
   }
 }

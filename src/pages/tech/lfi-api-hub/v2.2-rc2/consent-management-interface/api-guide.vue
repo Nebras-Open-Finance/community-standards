@@ -110,7 +110,7 @@ const dataSharingRows: MapRow[] = [
     operation: 'GET /psu/{userId}/consents',
     jsonPath: '$.data[*].request.consent.Permissions',
     guidelines:
-      'Permissions must be displayed using the standardised data cluster language provided in the Customer Data standards. Map each permission code to its correct language label.',
+      'Permissions must be displayed using the standardised data cluster language defined in the Permissions and Data Access tables for <a href="/tech/tpp-standards/v2.2-rc2/banking/data-sharing/user-journeys#permissions-and-data-access">Bank Data Sharing</a> and <a href="/tech/tpp-standards/v2.2-rc2/insurance/data-sharing/user-journeys#permissions-and-data-access">Insurance Data Sharing</a>. Map each permission code to its correct language label.',
   },
   {
     num: 8,

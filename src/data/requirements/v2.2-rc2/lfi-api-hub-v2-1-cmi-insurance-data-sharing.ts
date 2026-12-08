@@ -8,8 +8,23 @@ export const data: RequirementsPageData = {
   preconditions: 'The LFI CMI shares the same structure and consent-type logic as the <a href="/tech/tpp-standards/v2.2-rc2/consent/consent-management-interface/insurance-data-sharing/requirements">TPP CMI for Insurance Data Sharing</a>, with the differences noted below. Adjustments to the requirements below are permitted provided the customer can always clearly understand what consents they have granted. Any adjustments must be documented in your CX certification submission.',
   sections: [
     {
-      id: 'dashboard-tabs',
+      id: 'naming',
       num: '01',
+      title: 'Naming — AlTareq Connections',
+      blocks: [
+        { kind: 'prose', html: 'The CMI must be recognisable to customers as the same service in every LFI and TPP app. See the <a href="/tech/lfi-api-hub/v2.2-rc2/consent-management-interface/insurance-data-sharing/user-experience#live-ui-preview">User Experience</a> page for an example of the entry point in an app\'s settings. The rules in this section are not subject to the adjustments permitted above.' },
+        { kind: 'table', table: {
+          headers: ['#', 'Rule'],
+          rows: [
+            { cells: ['1', 'The CMI must be presented to customers as <strong>AlTareq Connections</strong>. This name must be used both for the entry point that opens the CMI (for example, a section of the app\'s settings) and for the title of the CMI itself.'] },
+            { cells: ['2', 'The entry point and the CMI must not use an alternative or generic name, such as <em>Open Finance Connections</em>, <em>Open Banking</em>, <em>Connected Apps</em>, or <em>Third Party Access</em>.'] },
+          ],
+        } },
+      ],
+    },
+    {
+      id: 'dashboard-tabs',
+      num: '02',
       title: 'Dashboard — tabs',
       blocks: [
         { kind: 'prose', html: 'The dashboard must present Insurance Data Sharing consents across two tabs.' },
@@ -27,7 +42,7 @@ export const data: RequirementsPageData = {
     },
     {
       id: 'dashboard-filters',
-      num: '02',
+      num: '03',
       title: 'Dashboard — filters',
       blocks: [
         { kind: 'prose', html: 'A filter panel must be available on the dashboard. The following three filters are required:' },
@@ -43,7 +58,7 @@ export const data: RequirementsPageData = {
     },
     {
       id: 'status-labels',
-      num: '03',
+      num: '04',
       title: 'Status labels',
       blocks: [
         { kind: 'prose', html: 'Consent statuses must be translated from their API values into user-friendly labels before display.' },
@@ -62,7 +77,7 @@ export const data: RequirementsPageData = {
     },
     {
       id: 'consent-type-labels',
-      num: '04',
+      num: '05',
       title: 'Consent type labels',
       blocks: [
         { kind: 'table', table: {
@@ -75,7 +90,7 @@ export const data: RequirementsPageData = {
     },
     {
       id: 'dashboard-card-content',
-      num: '05',
+      num: '06',
       title: 'Dashboard — card content',
       blocks: [
         { kind: 'prose', html: 'Each Insurance Data Sharing consent card on the dashboard must show the following fields.' },
@@ -94,7 +109,7 @@ export const data: RequirementsPageData = {
     },
     {
       id: 'detail-page',
-      num: '06',
+      num: '07',
       title: 'Detail page',
       blocks: [
         { kind: 'prose', html: 'Selecting a consent on the dashboard opens its detail page. The detail page presents the same information the customer saw at the time they gave consent — the permissions, policies, and conditions that defined what they agreed to. In addition to all fields shown on the dashboard card, the detail page must show a truncated Consent ID with a copy button (format: <code>f47ac10b...d479</code>).' },
@@ -116,7 +131,7 @@ export const data: RequirementsPageData = {
     },
     {
       id: 'detail-page-action-buttons',
-      num: '07',
+      num: '08',
       title: 'Detail page — action buttons',
       blocks: [
         { kind: 'table', table: {
@@ -133,7 +148,7 @@ export const data: RequirementsPageData = {
     },
     {
       id: 'confirmation-screen',
-      num: '08',
+      num: '09',
       title: 'Confirmation screen',
       blocks: [
         { kind: 'prose', html: 'When the customer selects Revoke, replace the detail view with a <strong>single confirmation screen</strong> that includes: a title, a description of the impact of the action on the service, a Confirm button, and a Go back button.' },

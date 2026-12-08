@@ -66,7 +66,7 @@ const scopeUpdatePython = `request_jwt = build_request_jwt(
 )`
 
 const accountsCallNode = `const { Data: { Account: accounts } } = await fetch(
-  \`\${LFI_API_BASE}/open-finance/v2.1/accounts\`,
+  \`\${LFI_API_BASE}/open-finance/account-information/v2.1/accounts\`,
   { headers: { Authorization: \`Bearer \${access_token}\` } }
 ).then(r => r.json())
 
@@ -75,28 +75,28 @@ const accountId = accounts[0].AccountId`
 const accountsCallPython = `import httpx
 
 accounts = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.1/accounts",
+    f"{LFI_API_BASE}/open-finance/account-information/v2.1/accounts",
     headers={"Authorization": f"Bearer {access_token}"},
 ).json()["Data"]["Account"]
 
 account_id = accounts[0]["AccountId"]`
 
 const accountDetailCallNode = `const { Data: { Account: [account] } } = await fetch(
-  \`\${LFI_API_BASE}/open-finance/v2.1/accounts/\${accountId}\`,
+  \`\${LFI_API_BASE}/open-finance/account-information/v2.1/accounts/\${accountId}\`,
   { headers: { Authorization: \`Bearer \${access_token}\` } }
 ).then(r => r.json())
 
 // account.Account[0].Identification — the IBAN`
 
 const accountDetailCallPython = `account = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.1/accounts/{account_id}",
+    f"{LFI_API_BASE}/open-finance/account-information/v2.1/accounts/{account_id}",
     headers={"Authorization": f"Bearer {access_token}"},
 ).json()["Data"]["Account"][0]
 
 # account["Account"][0]["Identification"] — the IBAN`
 
 const balancesCallNode = `const { Data: { Balance } } = await fetch(
-  \`\${LFI_API_BASE}/open-finance/v2.1/accounts/\${accountId}/balances\`,
+  \`\${LFI_API_BASE}/open-finance/account-information/v2.1/accounts/\${accountId}/balances\`,
   { headers: { Authorization: \`Bearer \${access_token}\` } }
 ).then(r => r.json())
 
@@ -104,7 +104,7 @@ const balancesCallNode = `const { Data: { Balance } } = await fetch(
 // Balance[0].CreditDebitIndicator — 'Credit' or 'Debit'`
 
 const balancesCallPython = `balance = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.1/accounts/{account_id}/balances",
+    f"{LFI_API_BASE}/open-finance/account-information/v2.1/accounts/{account_id}/balances",
     headers={"Authorization": f"Bearer {access_token}"},
 ).json()["Data"]["Balance"]
 

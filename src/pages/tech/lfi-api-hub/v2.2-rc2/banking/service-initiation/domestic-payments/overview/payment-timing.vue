@@ -324,13 +324,17 @@ const patchTerminalRejected = `{
         <li>batch status updates across payments, or hold them for a scheduled job;</li>
         <li>defer a PATCH until the TPP polls <span class="endpoint"><span class="http-method http-method--get">GET</span><code>/payments/{paymentId}</code></span>;</li>
         <li>skip the <code>AcceptedSettlementCompleted</code> PATCH because the rail has already responded &mdash; send it first, then the terminal status;</li>
+        <li>send a PATCH for a payment before the API Hub has responded to the previous PATCH for the same payment &mdash; one PATCH at a time per payment;</li>
         <li>send any further status once a terminal status has been PATCHed.</li>
       </EdBullets>
 
       <EdProse>
         PATCH delivery is durable. Retry a transient failure (<code>5xx</code>, connection error, or
-        timeout) with exponential backoff until it is accepted. Do not retry a <code>4xx</code>; raise it
-        for operational investigation. Your Ozone Connect
+        timeout) with exponential backoff until it is accepted, and if retries continue to fail, raise
+        a ticket with the <a href="/support-service-desk">Nebras Open Finance Service Desk</a> while
+        continuing to retry. Do not retry a <code>4xx</code>; raise a Service Desk ticket immediately.
+        If a PATCH is still being retried when the next status for the payment becomes known, stop
+        retrying it and send the next status in its place. Your Ozone Connect
         <a href="/tech/lfi-api-hub/v2.2-rc2/banking/service-initiation/open-api/payments-PaymentId" class="endpoint"><span class="http-method http-method--get">GET</span><code>/payments/{paymentId}</code></a>
         MUST return the status most recently PATCHed, so the push and pull views of the payment stay
         consistent.

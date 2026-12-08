@@ -11,7 +11,7 @@ async function fetchAllTransactions(accountId: string, fromBookingDateTime: stri
 
   // Initial request — no page parameters, the Hub paginates via Links
   let nextUrl: string | undefined =
-    \`\${LFI_API_BASE}/open-finance/v2.2/accounts/\${accountId}/transactions\` +
+    \`\${LFI_API_BASE}/open-finance/account-information/v2.2/accounts/\${accountId}/transactions\` +
     \`?fromBookingDateTime=\${encodeURIComponent(fromBookingDateTime)}\`
 
   while (nextUrl) {
@@ -44,7 +44,7 @@ def fetch_all_transactions(account_id: str, from_booking_date_time: str) -> list
 
     # Initial request — no page parameters, the Hub paginates via Links
     next_url = (
-        f"{LFI_API_BASE}/open-finance/v2.2/accounts/{account_id}/transactions"
+        f"{LFI_API_BASE}/open-finance/account-information/v2.2/accounts/{account_id}/transactions"
         f"?fromBookingDateTime={from_booking_date_time}"
     )
 
@@ -79,10 +79,10 @@ const page1Json = `{
     "Transaction": [ /* ... 100 items ... */ ]
   },
   "Links": {
-    "Self":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=1",
-    "First": "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=1",
-    "Next":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=2",
-    "Last":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=3"
+    "Self":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=1",
+    "First": "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=1",
+    "Next":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=2",
+    "Last":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=3"
   },
   "Meta": {
     "TotalPages":             3,
@@ -95,10 +95,10 @@ const page1Json = `{
 const page3Json = `{
   "Data": { "AccountId": "acc-001", "Transaction": [ /* ... last slice ... */ ] },
   "Links": {
-    "Self":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=3",
-    "First": "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=1",
-    "Prev":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=2",
-    "Last":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=3"
+    "Self":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=3",
+    "First": "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=1",
+    "Prev":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=2",
+    "Last":  "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z&page=3"
   },
   "Meta": {
     "TotalPages":             3,
@@ -114,7 +114,7 @@ const unpaginatedJson = `{
     "Transaction": [ /* ... every matching transaction ... */ ]
   },
   "Links": {
-    "Self": "https://rs1.lfi.apihub.openfinance.ae/open-finance/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z"
+    "Self": "https://rs1.lfi.apihub.openfinance.ae/open-finance/account-information/v2.2/accounts/acc-001/transactions?fromBookingDateTime=2026-01-01T00%3A00%3A00Z"
   },
   "Meta": {
     "TotalPages":             1,

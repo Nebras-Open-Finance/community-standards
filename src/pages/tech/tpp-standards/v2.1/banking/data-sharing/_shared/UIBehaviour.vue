@@ -1,5 +1,5 @@
 <template>
-  <h3>Permissions and Data Access</h3>
+  <h3 id="permissions-and-data-access">Permissions and Data Access</h3>
 
   <EdProse>The table below outlines the text displayed to users on the Consent Page when they expand each data category associated with the consent permissions.</EdProse>
 

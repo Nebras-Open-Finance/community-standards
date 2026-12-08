@@ -181,7 +181,7 @@ const dataSharingPollTabs: Tab[] = [
     code: `const LFI_API_BASE = process.env.LFI_API_BASE_URL!
 
 const consentResponse = await fetch(
-  \`\${LFI_API_BASE}/open-finance/v2.2/account-access-consents/\${consentId}\`,
+  \`\${LFI_API_BASE}/open-finance/account-information/v2.2/account-access-consents/\${consentId}\`,
   {
     headers: { Authorization: \`Bearer \${access_token}\` },
     // agent: new https.Agent({ cert: transportCert, key: transportKey }),
@@ -199,7 +199,7 @@ if (Status !== 'Authorized') {
     label: 'Python',
     lang: 'python',
     code: `consent_response = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.2/account-access-consents/{consent_id}",
+    f"{LFI_API_BASE}/open-finance/account-information/v2.2/account-access-consents/{consent_id}",
     headers={"Authorization": f"Bearer {access_token}"},
     # cert=("transport.crt", "transport.key"),
 )
@@ -217,7 +217,7 @@ const insurancePollTabs: Tab[] = [
     label: 'Node.js',
     lang: 'typescript',
     code: `const consentResponse = await fetch(
-  \`\${LFI_API_BASE}/open-finance/v2.2/insurance-consents/\${consentId}\`,
+  \`\${LFI_API_BASE}/open-finance/insurance/v2.2/insurance-consents/\${consentId}\`,
   {
     headers: { Authorization: \`Bearer \${access_token}\` },
     // agent: new https.Agent({ cert: transportCert, key: transportKey }),
@@ -235,7 +235,7 @@ if (Status !== 'Authorized') {
     label: 'Python',
     lang: 'python',
     code: `consent_response = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.2/insurance-consents/{consent_id}",
+    f"{LFI_API_BASE}/open-finance/insurance/v2.2/insurance-consents/{consent_id}",
     headers={"Authorization": f"Bearer {access_token}"},
     # cert=("transport.crt", "transport.key"),
 )
@@ -253,7 +253,7 @@ const serviceInitPollTabs: Tab[] = [
     label: 'Node.js',
     lang: 'typescript',
     code: `const consentResponse = await fetch(
-  \`\${LFI_API_BASE}/open-finance/v2.2/payment-consents/\${consentId}\`,
+  \`\${LFI_API_BASE}/open-finance/payment/v2.2/payment-consents/\${consentId}\`,
   {
     headers: { Authorization: \`Bearer \${access_token}\` },
     // agent: new https.Agent({ cert: transportCert, key: transportKey }),
@@ -271,7 +271,7 @@ if (Status !== 'Authorized') {
     label: 'Python',
     lang: 'python',
     code: `consent_response = httpx.get(
-    f"{LFI_API_BASE}/open-finance/v2.2/payment-consents/{consent_id}",
+    f"{LFI_API_BASE}/open-finance/payment/v2.2/payment-consents/{consent_id}",
     headers={"Authorization": f"Bearer {access_token}"},
     # cert=("transport.crt", "transport.key"),
 )

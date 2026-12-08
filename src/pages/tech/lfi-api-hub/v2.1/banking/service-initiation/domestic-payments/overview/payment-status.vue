@@ -5,29 +5,20 @@ meta:
 
 <script setup lang="ts">
 const patchBodyExample = `{
-  "data": {
-    "paymentId": "pmt-20260418-00023",
-    "consentId": "cns-20260418-00011",
-    "paymentTransactionId": "AANI-TX-7F4D0C1E",
-    "status": "AcceptedWithoutPosting",
-    "statusUpdateDateTime": "2026-04-18T10:14:22.845Z"
-  }
+  "paymentResponse.status": "AcceptedWithoutPosting",
+  "paymentResponse.paymentTransactionId": "AANI-TX-7F4D0C1E"
 }
 `
 
 const patchRejectedExample = `{
-  "data": {
-    "paymentId": "pmt-20260418-00023",
-    "consentId": "cns-20260418-00011",
-    "status": "Rejected",
-    "statusUpdateDateTime": "2026-04-18T10:14:22.845Z",
-    "rejectReasonCode": [
-      {
-        "code": "AANI.AM04",
-        "message": "Insufficient funds at the receiving bank"
-      }
-    ]
-  }
+  "paymentResponse.status": "Rejected",
+  "paymentResponse.paymentTransactionId": "AANI-TX-7F4D0C1E",
+  "paymentResponse.rejectReasonCode": [
+    {
+      "code": "AANI.AM04",
+      "message": "Payment request cannot be executed as insufficient funds at debtor account."
+    }
+  ]
 }
 `
 </script>
@@ -93,12 +84,12 @@ const patchRejectedExample = `{
         <code>Pending</code> is the initial status your Ozone Connect
         <a href="/tech/lfi-api-hub/v2.1/banking/service-initiation/open-api/payments" class="endpoint"><span class="http-method http-method--post">POST</span><code>/payments</code></a>
         response returns &mdash; your LFI does <strong>not</strong> PATCH a payment to
-        <code>Pending</code>. PATCH is only used to transition away from <code>Pending</code> to a
-        terminal status. The statuses your LFI PATCHes for a domestic payment are therefore
-        <code>AcceptedWithoutPosting</code>, <code>AcceptedCreditSettlementCompleted</code>, and
-        <code>Rejected</code>. <code>AcceptedSettlementCompleted</code> is available in the enum but
-        is rarely written in isolation on AANI or UAEFTS, where debtor settlement and the
-        receiving-side outcome resolve in a single rail response.
+        <code>Pending</code>. On AANI and UAEFTS, your LFI SHOULD PATCH
+        <code>AcceptedSettlementCompleted</code> when it submits the payment to the rail, recording
+        the hand-off, and MUST PATCH the terminal status &mdash;
+        <code>AcceptedWithoutPosting</code>, <code>AcceptedCreditSettlementCompleted</code>, or
+        <code>Rejected</code> &mdash; when the rail responds. <code>AcceptedSettlementCompleted</code>
+        is not terminal.
       </EdProse>
 
       <EdNote type="info" title="Received status">
@@ -142,7 +133,7 @@ const patchRejectedExample = `{
       <EdProse>
         Your LFI MUST only reject a payment pre-rail for reachability reasons once both rails have
         been ruled out &mdash; that is, when the receiving bank is reachable on neither AANI nor
-        UAEFTS. Set <code>RejectReasonCode.Code = LFI.&lt;reasonCode&gt;</code> (for example,
+        UAEFTS. Set <code>rejectReasonCode.code = LFI.&lt;reasonCode&gt;</code> (for example,
         <code>LFI.CreditorBankNotReachable</code>).
       </EdProse>
     </EdSectionBand>
@@ -169,7 +160,7 @@ const patchRejectedExample = `{
           <thead><tr><th>Intra-bank outcome</th><th>New Open Finance status</th><th>Notes</th></tr></thead>
           <tbody>
             <tr><td>Debtor debit and creditor credit both posted</td><td><code>AcceptedCreditSettlementCompleted</code></td><td>Terminal for intra-bank &mdash; your LFI knows the funds have definitely landed in the creditor account</td></tr>
-            <tr><td>Internal rejection (screening, insufficient funds, account state, etc.)</td><td><code>Rejected</code></td><td>Set <code>RejectReasonCode.Code</code> to <code>LFI.&lt;reasonCode&gt;</code> &mdash; there is no rail namespace to fall back to</td></tr>
+            <tr><td>Internal rejection (screening, insufficient funds, account state, etc.)</td><td><code>Rejected</code></td><td>Set <code>rejectReasonCode.code</code> to <code>LFI.&lt;reasonCode&gt;</code> &mdash; there is no rail namespace to fall back to</td></tr>
           </tbody>
         </table>
       </EdRefTable>
@@ -201,17 +192,18 @@ const patchRejectedExample = `{
       </EdProse>
 
       <EdProse>
-        While the payment is in flight to AANI and awaiting a response, the status remains
-        <code>Pending</code> &mdash; your LFI does not need to PATCH anything until the AANI response
-        arrives. The events that trigger a PATCH are:
+        When your LFI submits the payment to AANI, it SHOULD immediately PATCH
+        <code>AcceptedSettlementCompleted</code>, without waiting for the AANI response. The terminal
+        status follows immediately on the AANI response. The events that trigger a PATCH are:
       </EdProse>
 
       <EdRefTable>
         <table>
-          <thead><tr><th>AANI response</th><th>New Open Finance status</th><th>Notes</th></tr></thead>
+          <thead><tr><th>AANI event</th><th>New Open Finance status</th><th>Notes</th></tr></thead>
           <tbody>
+            <tr><td>Payment submitted to AANI (<code>pacs.008</code> sent)</td><td><code>AcceptedSettlementCompleted</code></td><td>SHOULD &mdash; not terminal</td></tr>
             <tr><td>Positive Account Verification Response (<code>pacs.002</code> accepted)</td><td><code>AcceptedWithoutPosting</code></td><td>Terminal for AANI</td></tr>
-            <tr><td><code>pacs.002</code> rejection</td><td><code>Rejected</code></td><td>Set <code>RejectReasonCode.Code</code> to <code>AANI.&lt;reasonCode&gt;</code> (for example <code>AANI.AM04</code>)</td></tr>
+            <tr><td><code>pacs.002</code> rejection</td><td><code>Rejected</code></td><td>Set <code>rejectReasonCode.code</code> to <code>AANI.&lt;reasonCode&gt;</code> (for example <code>AANI.AM04</code>)</td></tr>
           </tbody>
         </table>
       </EdRefTable>
@@ -228,7 +220,7 @@ const patchRejectedExample = `{
       <EdProse>
         Once AANI assigns an end-to-end transaction identifier, include it as
         <code>paymentTransactionId</code> on the next
-        <span class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{paymentId}</code></span>.
+        <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log-id" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a>.
         Once set, <code>paymentTransactionId</code> MUST NOT change.
       </EdProse>
 
@@ -291,17 +283,19 @@ const patchRejectedExample = `{
       </EdProse>
 
       <EdProse>
-        ACK on its own is technical acceptance within the <code>Pending</code> state &mdash; it does
-        <strong>not</strong> trigger a PATCH, and the payment remains <code>Pending</code> until CB900
-        or NAK arrives. The events that trigger a PATCH are:
+        When your LFI submits the payment to UAEFTS, it SHOULD immediately PATCH
+        <code>AcceptedSettlementCompleted</code>, without waiting for any UAEFTS response. ACK on its
+        own is technical acceptance only &mdash; it does <strong>not</strong> trigger a PATCH. The
+        terminal status follows immediately on CB900 or NAK. The events that trigger a PATCH are:
       </EdProse>
 
       <EdRefTable>
         <table>
-          <thead><tr><th>UAEFTS response</th><th>New Open Finance status</th><th>Notes</th></tr></thead>
+          <thead><tr><th>UAEFTS event</th><th>New Open Finance status</th><th>Notes</th></tr></thead>
           <tbody>
+            <tr><td>Payment submitted to UAEFTS (<code>pacs.008</code> sent)</td><td><code>AcceptedSettlementCompleted</code></td><td>SHOULD &mdash; not terminal</td></tr>
             <tr><td>CB900 Debit Confirmation</td><td><code>AcceptedCreditSettlementCompleted</code></td><td>Terminal for UAEFTS</td></tr>
-            <tr><td>NAK received</td><td><code>Rejected</code></td><td>Set <code>RejectReasonCode.Code</code> to <code>FTS.&lt;reasonCode&gt;</code></td></tr>
+            <tr><td>NAK received</td><td><code>Rejected</code></td><td>Set <code>rejectReasonCode.code</code> to <code>FTS.&lt;reasonCode&gt;</code></td></tr>
           </tbody>
         </table>
       </EdRefTable>
@@ -316,14 +310,14 @@ const patchRejectedExample = `{
       tone="surface"
     >
       <EdProse>
-        Every <code>Rejected</code> status carries a <code>RejectReasonCode[]</code> array. The first
-        segment of each <code>Code</code> is a namespace that identifies <strong>where</strong> the
+        Every <code>Rejected</code> status carries a <code>rejectReasonCode[]</code> array. The first
+        segment of each <code>code</code> is a namespace that identifies <strong>where</strong> the
         rejection originated:
       </EdProse>
 
       <EdRefTable>
         <table>
-          <thead><tr><th>Rejected by</th><th><code>RejectReasonCode.Code</code> prefix</th><th>Example</th></tr></thead>
+          <thead><tr><th>Rejected by</th><th><code>rejectReasonCode.code</code> prefix</th><th>Example</th></tr></thead>
           <tbody>
             <tr><td>LFI &mdash; pre-rail screening (fraud, sanctions, account state, insufficient funds) or an intra-bank payment that never reaches a rail</td><td><code>LFI.</code></td><td><code>LFI.InsufficientFunds</code></td></tr>
             <tr><td>AANI</td><td><code>AANI.</code></td><td><code>AANI.AC06</code></td></tr>
@@ -352,7 +346,7 @@ const patchRejectedExample = `{
       <EdProse>
         Where a Prescriptive Error Code is defined (e.g.
         <code>Consent.TransientAccountAccessFailure</code>), prefer the prescriptive code over a raw
-        rail code. The OpenAPI <code>RejectReasonCode.Code</code> pattern
+        rail code. The OpenAPI <code>rejectReasonCode.code</code> pattern
         <code>^[A-Za-z]+\.[A-Za-z0-9]+$</code> allows either.
       </EdProse>
     </EdSectionBand>
@@ -375,21 +369,22 @@ const patchRejectedExample = `{
       <EdProse>
         Your LFI MUST PATCH the <strong>terminal</strong> Open Finance status for the payment &mdash;
         <code>AcceptedWithoutPosting</code>, <code>AcceptedCreditSettlementCompleted</code>, or
-        <code>Rejected</code> as appropriate for the execution mode. This is the only mandatory PATCH
-        in the lifecycle.
+        <code>Rejected</code> as appropriate for the execution mode &mdash; immediately on the rail's
+        response, or on booking for an intra-bank payment. This is the only mandatory PATCH in the
+        lifecycle.
       </EdProse>
 
-      <h3 class="ed-doc__subhead">What your LFI MAY PATCH</h3>
+      <h3 class="ed-doc__subhead">What your LFI SHOULD PATCH</h3>
       <EdProse>
-        If your LFI observes an intermediate execution event that cleanly maps to an Open Finance
-        status other than the terminal one &mdash; for example, debtor-account settlement
-        (<code>AcceptedSettlementCompleted</code>) on a rail or internal path that exposes it &mdash;
-        your LFI MAY PATCH that intermediate status. It is not a requirement, and the Hub will relay
-        whichever statuses it receives to the TPP.
+        On AANI and UAEFTS, your LFI SHOULD PATCH <code>AcceptedSettlementCompleted</code>
+        immediately on submitting the payment to the rail, within 3 seconds of returning the
+        <code>201</code>. Where sent, this PATCH does not wait for any response from the rail, and
+        it is always sent before the terminal status &mdash; never after it. The Hub relays it to
+        the TPP, which can then show the customer that the payment is with the rail.
       </EdProse>
 
       <EdProse>
-        Tables in the AANI, UAEFTS, and intra-bank sections above list the events you SHOULD PATCH.
+        Tables in the AANI, UAEFTS, and intra-bank sections above list the events that trigger a PATCH.
         Additional intermediate PATCHes are permitted provided every status you PATCH is a valid Open
         Finance status value and the ordering respects the lifecycle (you cannot PATCH back from a
         terminal status).
@@ -401,10 +396,10 @@ const patchRejectedExample = `{
         <li>Map the outcome to the new Open Finance status.</li>
         <li>
           Call
-          <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{paymentId}</code></a>
-          on the API Hub Consent Manager with the new <code>status</code>, a current
-          <code>statusUpdateDateTime</code>, <code>paymentTransactionId</code> (once assigned by the
-          rail, if applicable), and any <code>rejectReasonCode</code>.
+          <a href="/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log-id" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a>
+          on the API Hub Consent Manager with the new <code>paymentResponse.status</code>,
+          <code>paymentResponse.paymentTransactionId</code> (once assigned by the rail, if
+          applicable), and any <code>paymentResponse.rejectReasonCode</code>.
         </li>
         <li>
           Update the response your Ozone Connect
@@ -418,8 +413,20 @@ const patchRejectedExample = `{
         the new status to the TPP via webhook events as soon as it receives the PATCH.
       </EdProse>
 
+      <EdProse>
+        Send one PATCH at a time for each payment: wait for the Hub to respond to a PATCH before
+        sending the next one for the same payment. PATCH delivery is durable &mdash; retry a
+        transient failure (<code>5xx</code>, connection error, or timeout) with exponential backoff,
+        and if retries continue to fail, raise a ticket with the
+        <a href="/support-service-desk">Nebras Open Finance Service Desk</a> while continuing to
+        retry. Do not retry a <code>4xx</code>; raise a Service Desk ticket immediately. If a PATCH
+        is still being retried when the next status for the payment becomes known, stop retrying it
+        and send the next status instead. The full rules are in each payment type's requirements,
+        under Rail Submission.
+      </EdProse>
+
       <h3 class="ed-doc__subhead">Example PATCH body</h3>
-      <EdCode :code="patchBodyExample" lang="json" filename="PATCH /payment-log/{paymentId}" />
+      <EdCode :code="patchBodyExample" lang="json" filename="PATCH /payment-log/{id}" />
 
       <h3 class="ed-doc__subhead">Example rejected PATCH body</h3>
       <EdCode :code="patchRejectedExample" lang="json" filename="rejected PATCH body" />

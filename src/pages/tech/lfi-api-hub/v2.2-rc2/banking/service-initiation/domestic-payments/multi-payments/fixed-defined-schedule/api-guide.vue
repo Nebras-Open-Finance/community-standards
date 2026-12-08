@@ -962,7 +962,7 @@ const matchPiiTabs         = [{ label: 'Node.js', lang: 'typescript', code: matc
           <tbody>
             <tr><td>Screening</td><td>Run the LFI's fraud screening, transaction monitoring and AML checks on the payment record. These MUST complete in time for the payment to be submitted to the rail within <strong>3 seconds</strong> of returning the <code>201</code></td><td><a href="./requirements#screening-checks">Screening Checks</a></td></tr>
             <tr><td>Rail submission</td><td>Route as set by <code>UseFTS</code> &mdash; see <a href="#routing-with-usefts">Routing with <code>UseFTS</code></a>. By default, submit to AANI as primary. Fall back to UAEFTS automatically if AANI is unavailable or the receiving bank cannot receive via AANI &mdash; no TPP/customer intervention. MUST submit the payment to the rail within <strong>3 seconds</strong> of returning the <code>201</code></td><td><a href="./requirements#rail-submission">Rail Submission</a></td></tr>
-            <tr><td>Status propagation</td><td>Call <a href="/tech/lfi-api-hub/v2.2-rc2/api-hub/consent-manager/open-api/payment-log" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a> on the API Hub Consent Manager immediately on each of: <strong>submission</strong> to <code>AANI</code> or <code>FTS</code> &mdash; PATCH <code>AcceptedSettlementCompleted</code>, without waiting for any response from the rail; and the <strong>rail&rsquo;s response</strong> &mdash; PATCH the terminal status. Every PATCH MUST carry <code>paymentResponse.paymentRail</code>, and on <code>AANI</code> and <code>FTS</code> also <code>paymentResponse.paymentTransactionId</code></td><td><a href="/tech/lfi-api-hub/v2.2-rc2/banking/service-initiation/domestic-payments/overview/payment-timing">Payment Timing</a>, <a href="/tech/lfi-api-hub/v2.2-rc2/banking/service-initiation/domestic-payments/overview/payment-status">Payment Status</a></td></tr>
+            <tr><td>Status propagation</td><td>Call <a href="/tech/lfi-api-hub/v2.2-rc2/api-hub/consent-manager/open-api/payment-log-id" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a> on the API Hub Consent Manager immediately on each of: <strong>submission</strong> to <code>AANI</code> or <code>FTS</code> &mdash; PATCH <code>AcceptedSettlementCompleted</code>, without waiting for any response from the rail; and the <strong>rail&rsquo;s response</strong> &mdash; PATCH the terminal status. Every PATCH MUST carry <code>paymentResponse.paymentRail</code>, and on <code>AANI</code> and <code>FTS</code> also <code>paymentResponse.paymentTransactionId</code></td><td><a href="/tech/lfi-api-hub/v2.2-rc2/banking/service-initiation/domestic-payments/overview/payment-timing">Payment Timing</a>, <a href="/tech/lfi-api-hub/v2.2-rc2/banking/service-initiation/domestic-payments/overview/payment-status">Payment Status</a></td></tr>
             <tr><td>Rail rejection</td><td>If the rail rejects the payment, PATCH <code>paymentResponse.status: Rejected</code> with <code>rejectReasonCode[].code</code> namespaced to the rail named in <code>paymentResponse.paymentRail</code> (<code>AANI.</code>, <code>FTS.</code> or <code>LFI.</code>) and a sanitised <code>message</code> for relay to the TPP</td><td><a href="./requirements#rail-submission">Rail Submission</a></td></tr>
             <tr><td>Status retrieval</td><td>Continue serving <a href="/tech/lfi-api-hub/v2.2-rc2/banking/service-initiation/open-api/payments-PaymentId" class="endpoint"><span class="http-method http-method--get">GET</span><code>/payments/{paymentId}</code></a> for at least 1 year, with <code>Status</code> and <code>paymentTransactionId</code> consistent with the most recent PATCH</td><td><a href="#get-payments-paymentid">GET <code>/payments/{paymentId}</code> rules below</a></td></tr>
           </tbody>
@@ -989,7 +989,10 @@ const matchPiiTabs         = [{ label: 'Node.js', lang: 'typescript', code: matc
 
       <EdProse>
         PATCH delivery is durable: retry transient <code>5xx</code>/timeout failures with exponential
-        backoff; raise <code>4xx</code> failures for operational investigation rather than retrying.
+        backoff, and if retries continue to fail, raise a ticket with the
+        <a href="/support-service-desk">Nebras Open Finance Service Desk</a>. Do not retry a
+        <code>4xx</code>; raise a Service Desk ticket immediately. Send one PATCH at a time per
+        payment &mdash; wait for the API Hub to respond before sending the next.
       </EdProse>
     </EdSectionBand>
 
@@ -1107,7 +1110,7 @@ const matchPiiTabs         = [{ label: 'Node.js', lang: 'typescript', code: matc
       <EdProse>
         <code>Content-Type: application/json</code>. A successful PATCH returns
         <code>204 No Content</code> with no body. See the
-        <a href="/tech/lfi-api-hub/v2.2-rc2/api-hub/consent-manager/open-api/payment-log">PATCH <code>/payment-log/:id</code> API Reference</a>
+        <a href="/tech/lfi-api-hub/v2.2-rc2/api-hub/consent-manager/open-api/payment-log-id">PATCH <code>/payment-log/:id</code> API Reference</a>
         for the full schema.
       </EdProse>
     </EdSectionBand>
@@ -1173,7 +1176,7 @@ const matchPiiTabs         = [{ label: 'Node.js', lang: 'typescript', code: matc
           </thead>
           <tbody>
             <tr><td>1</td><td><strong>Sustain period</strong> &mdash; Serve <span class="endpoint"><span class="http-method http-method--get">GET</span><code>/payments/{paymentId}</code></span> for at least <strong>1 year from the payment's creation date</strong>. Within this window, the response MUST reflect the current status, including any later screening, rail, or reversal outcomes</td></tr>
-            <tr><td>2</td><td><strong>Status consistency with the API Hub</strong> &mdash; The <code>Status</code> returned MUST exactly match the most recent value PATCHed to the API Hub Consent Manager via <a href="/tech/lfi-api-hub/v2.2-rc2/api-hub/consent-manager/open-api/payment-log" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a>. Any change in the LFI's systems MUST be reflected on both surfaces before it becomes observable to the TPP</td></tr>
+            <tr><td>2</td><td><strong>Status consistency with the API Hub</strong> &mdash; The <code>Status</code> returned MUST exactly match the most recent value PATCHed to the API Hub Consent Manager via <a href="/tech/lfi-api-hub/v2.2-rc2/api-hub/consent-manager/open-api/payment-log-id" class="endpoint"><span class="http-method http-method--patch">PATCH</span><code>/payment-log/{id}</code></a>. Any change in the LFI's systems MUST be reflected on both surfaces before it becomes observable to the TPP</td></tr>
             <tr><td>3</td><td><strong><code>paymentTransactionId</code> consistency</strong> &mdash; Once the LFI has PATCHed it to the Consent Manager, this endpoint MUST return the same value. Before then, omit the field entirely &mdash; do not return an empty string</td></tr>
           </tbody>
         </table>

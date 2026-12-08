@@ -83,6 +83,7 @@ declare module 'vue' {
     ConsentInsuranceDataSharing: typeof import('./components/common/consent-ui/ConsentInsuranceDataSharing.vue')['default']
     ConsentManagementConnections: typeof import('./components/common/consent-ui/ConsentManagementConnections.vue')['default']
     ConsentManagementDetail: typeof import('./components/common/consent-ui/ConsentManagementDetail.vue')['default']
+    ConsentManagementSettings: typeof import('./components/common/consent-ui/ConsentManagementSettings.vue')['default']
     ConsentOnDemand: typeof import('./components/common/consent-ui/ConsentOnDemand.vue')['default']
     ConsentPaymentPermissions: typeof import('./components/common/consent-ui/ConsentPaymentPermissions.vue')['default']
     ConsentPeriodicSchedule: typeof import('./components/common/consent-ui/ConsentPeriodicSchedule.vue')['default']
