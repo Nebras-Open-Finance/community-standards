@@ -103,9 +103,15 @@ export function useCertificateRotation() {
   const result = ref<RotationResult | null>(null)
   const redirecting = ref(false)
   const loopDetected = ref(false)
-  /** True once the user is back from sign-in, until the API says otherwise. */
-  const signedIn = ref(false)
-  /** When the sign-in round trip that set signedIn started. */
+  /**
+   * The directory environment the user came back from signing in to, until the
+   * API says otherwise. A session belongs to one environment, so switching to
+   * another means logging in again — derived rather than reset by a watcher, so
+   * restore() can put back env and the session together.
+   */
+  const signedInEnv = ref<ReportEnv | null>(null)
+  const signedIn = computed(() => signedInEnv.value === env.value)
+  /** When the sign-in round trip that set signedInEnv started. */
   let signedInAt = 0
 
   const orgIdNorm = computed(() => organisationId.value.trim().toLowerCase())
@@ -138,9 +144,6 @@ export function useCertificateRotation() {
   const ready = computed(() =>
     !!csr.value && !orgIdError.value && !lfiCodeError.value && !!certType.value,
   )
-
-  // A session belongs to one directory environment.
-  watch(env, () => { signedIn.value = false })
 
   // A result belongs to the inputs that produced it.
   watch([organisationId, lfiCode, certType, csr], () => {
@@ -176,6 +179,9 @@ export function useCertificateRotation() {
     try {
       window.sessionStorage.setItem(FORM_KEY, JSON.stringify({
         t: Date.now(),
+        // The environment the sign-in is for — without it the page comes back
+        // on the default (sandbox) and a production sign-in is lost.
+        env: env.value,
         organisationId: organisationId.value,
         lfiCode: lfiCode.value,
         certType: certType.value,
@@ -199,6 +205,10 @@ export function useCertificateRotation() {
     try {
       const saved = JSON.parse(raw)
       if (!saved.t || Date.now() - saved.t > RESUME_TTL_MS) return
+      // An entry without a valid env predates it being saved; which directory the
+      // user signed in to is unknown, so restore the form but not the session.
+      const savedEnv: ReportEnv | null = ROTATION_ENVS.includes(saved.env) ? saved.env : null
+      if (savedEnv) env.value = savedEnv
       organisationId.value = String(saved.organisationId ?? '')
       lfiCode.value = String(saved.lfiCode ?? '')
       certType.value = saved.certType in CERT_TYPES ? saved.certType : null
@@ -206,7 +216,7 @@ export function useCertificateRotation() {
         const parsed = parseCsr(String(saved.csr.name ?? 'request.csr'), String(saved.csr.text))
         if (typeof parsed !== 'string') csr.value = parsed
       }
-      signedIn.value = true
+      signedInEnv.value = savedEnv
       signedInAt = saved.t
     } catch { /* corrupt entry — start clean */ }
   }
@@ -243,7 +253,7 @@ export function useCertificateRotation() {
 
       if (!res.ok) {
         if (res.status === 401) {
-          signedIn.value = false
+          signedInEnv.value = null
           if (Date.now() - signedInAt < LOGIN_COOLDOWN_MS) loopDetected.value = true
           else error.value = 'Your directory session has expired. Log in again, then create the certificate.'
           return
