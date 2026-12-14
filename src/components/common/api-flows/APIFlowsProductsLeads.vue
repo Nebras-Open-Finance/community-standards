@@ -23,12 +23,12 @@ sequenceDiagram
     par
         TPP->>+A: GET /products
         A->>+AR: GET /products
-        AR->>-A: 200 { Data: [ Products ] }
+        AR->>-A: 200 { data: [ Products ] }
         A-->>-TPP: 200 { Data: [ Products ] }
     and
         TPP->>+B: GET /products
         B->>+BR: GET /products
-        BR->>-B: 200 { Data: [ Products ] }
+        BR->>-B: 200 { data: [ Products ] }
         B-->>-TPP: 200 { Data: [ Products ] }
     end
 
@@ -37,10 +37,10 @@ sequenceDiagram
     alt User selects Apply Now
         Note over TPP: Use ApplicationUri, PhoneNumber,<br/>Email, or Description
     else User requests contact from LFI B
-        TPP->>+B: POST /leads
-        B->>+BR: POST /leads
-        BR->>-B: 201 { LeadId }
-        B-->>-TPP: 201 { LeadId }
+        TPP->>+B: POST /leads { Data: { Lead } }
+        B->>+BR: POST /leads { data: { Lead } }
+        BR->>-B: 201 { data: { LeadId } }
+        B-->>-TPP: 201 { Data: { LeadId } }
     end
 `
 

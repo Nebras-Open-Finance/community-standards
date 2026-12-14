@@ -221,6 +221,16 @@ const leadTabs = [
   { label: 'Node.js', lang: 'typescript', code: leadNode },
   { label: 'Python',  lang: 'python',     code: leadPython },
 ] as const
+
+const leadRejection = `{
+  "Errors": [
+    {
+      "Code": "Consent.BusinessRuleViolation",
+      "Message": "PhoneNumber is required to follow up this lead."
+    }
+  ]
+}
+`
 </script>
 
 <template>
@@ -233,7 +243,7 @@ const leadTabs = [
         </div>
         <h1 class="ed-doc__title">
           Products &amp; Leads &mdash; API Guide
-          <span class="ed-doc__read">3 min read</span>
+          <span class="ed-doc__read">4 min read</span>
         </h1>
         <p class="ed-doc__lede">
           The Products &amp; Leads API lets a TPP retrieve publicly available banking products from
@@ -545,12 +555,12 @@ const leadTabs = [
             <tr><th>Field</th><th>Required</th><th>Description</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>Email</code></td><td>Yes</td><td>User's email address</td></tr>
+            <tr><td><code>Email</code></td><td>Conditional</td><td>User's email address. At least one of <code>Email</code> and <code>PhoneNumber</code> MUST be supplied</td></tr>
             <tr><td><code>EmiratesId</code></td><td>Yes</td><td>UAE Emirates ID number</td></tr>
             <tr><td><code>MarketingOptOut</code></td><td>Yes</td><td>Whether the user has opted out of marketing communications</td></tr>
             <tr><td><code>ProductCategories</code></td><td>Yes</td><td>One or more product categories the user is interested in</td></tr>
             <tr><td><code>Name</code></td><td>Yes</td><td>User's name &mdash; <code>GivenName</code> + <code>LastName</code>, <code>FullName</code>, or <code>BusinessName</code> for business accounts</td></tr>
-            <tr><td><code>PhoneNumber</code></td><td>No</td><td>E.164 format, e.g. <code>+971501234567</code></td></tr>
+            <tr><td><code>PhoneNumber</code></td><td>Conditional</td><td>E.164 format, e.g. <code>+971501234567</code>. At least one of <code>Email</code> and <code>PhoneNumber</code> MUST be supplied</td></tr>
             <tr><td><code>Nationality</code></td><td>No</td><td>ISO 3166-1 alpha-2 country code</td></tr>
             <tr><td><code>ResidentialAddress</code></td><td>No</td><td>Structured address including <code>AddressLine</code>, <code>Country</code>, and optionally UAE <code>CountrySubDivision</code></td></tr>
             <tr><td><code>LeadInformation</code></td><td>No</td><td>Free-text notes about the lead</td></tr>
@@ -558,12 +568,44 @@ const leadTabs = [
         </table>
       </EdRefTable>
 
+      <EdProse>
+        A lead MUST carry a way for the LFI to contact the user: <code>Email</code>,
+        <code>PhoneNumber</code>, or both. A request with neither is rejected. The <code>201</code>
+        response reflects the lead as created, so if you send a lead without <code>Email</code>, do not
+        expect <code>Email</code> in the response. See
+        <a href="/tech/release-notes-and-erratas/changelog/v2.2-rc2/#v2.1-to-v2.2-change-27">changelog &sect;27</a>.
+      </EdProse>
+
       <EdNote type="warning" title="User consent">
         <p>
           Only submit a lead when the user has explicitly opted in to being contacted by the LFI. The
           <code>MarketingOptOut</code> field must accurately reflect the user's marketing preferences.
         </p>
       </EdNote>
+
+      <h3 id="lead-rejected" class="ed-doc__subhead">If the LFI rejects the lead</h3>
+      <EdProse>
+        An LFI may need a detail beyond the required fields to follow up a lead, for example a phone
+        number when it follows up by phone. If your lead does not carry that detail, or carries a field
+        in a format the LFI cannot process, you receive a <code>400</code> and no lead is created. The
+        <code>Message</code> names each field to fix.
+      </EdProse>
+      <EdRefTable>
+        <table>
+          <thead><tr><th><code>Code</code></th><th>Meaning</th><th>What to do</th></tr></thead>
+          <tbody>
+            <tr><td><code>Consent.BusinessRuleViolation</code></td><td>A detail the LFI needs to follow up the lead is missing</td><td>Ask the user for the detail named in <code>Message</code>, confirm that it will be shared with the LFI, add it to the lead, and resubmit</td></tr>
+            <tr><td><code>Body.InvalidFormat</code></td><td>A field is in a format that cannot be processed</td><td>Correct the field named in <code>Message</code>, with the user's help if needed, and resubmit</td></tr>
+          </tbody>
+        </table>
+      </EdRefTable>
+      <EdCode :code="leadRejection" lang="json" filename="400 Bad Request" />
+      <EdProse>
+        You MAY retry the request once you have supplied the missing detail or corrected the field.
+        The rejected request created no lead, so the corrected resubmission does not duplicate one. Do
+        not resend the request unchanged, because the LFI will reject it again. If the user chooses not
+        to provide the detail, tell them the LFI could not accept their request.
+      </EdProse>
 
       <EdProse>
         See the <a href="./open-api/leads">POST /leads</a> API reference for the full request and

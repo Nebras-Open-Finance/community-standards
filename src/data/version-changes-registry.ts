@@ -1379,7 +1379,7 @@ export const VERSION_CHANGES: VersionChange[] = [
     description:
       'v2.1 defined Bulk/Batch Payments as File Payments: the TPP uploaded a payment file in an LFI-specific format to `POST /payment-consents/{ConsentId}/file`, referenced it on the consent by hash, and created the batch with `POST /file-payments`. No LFI implemented it, and the model left the encryption of the file, malware scanning and the supported file formats unspecified. v2.2 replaces it, per OFP-001 (decision record DR-2026-001).\n\n' +
       '**The payments are sent as a JSON array.** The consent describes the batch, not the payments: `ControlParameters.ConsentSchedule.BulkBatchPayment` carries the reason for the batch (`Description`, shown to the User at authorization), the number of payments (`NumberOfTransactions`, at most 500) and their total (`TotalValueOfPayments`, in `AED`). Once the User has authorized the batch at the LFI, the TPP sends every payment in one signed request to `POST /bulk-payments` — one element of `Instructions` per payment, each with its own amount, purpose code, encrypted Debtor Account and creditor, and references. A TPP that collects the payments as a file, such as a spreadsheet, converts it to the array itself; nothing is uploaded. The API Hub rejects the request unless the number of payments, their currency and their total match the consent.\n\n' +
-      '**Each payment stands on its own.** Each payment has its own `PaymentId` and is validated, screened and settled on its own rail. A payment that fails its checks is `Rejected` on its own, and the rest of the batch proceeds. The batch has no status of its own: the TPP reads every payment with `GET /bulk-payments/{BulkPaymentId}`, or one with `GET /bulk-payments/{BulkPaymentId}/payments/{PaymentId}`. Bulk/Batch Payments are kept separate from single payments: `GET /payments/{PaymentId}` returns only payments made on `POST /payments`, and a batch payment\'s `PaymentId` returns `404` there.\n\n' +
+      '**Each payment stands on its own.** Each payment has its own `PaymentId` and is validated, screened and settled on its own rail. A payment that fails its checks is `Rejected` on its own, and the rest of the batch proceeds. The batch has no status of its own: the TPP reads every payment with `GET /bulk-payments/{BulkPaymentId}`, or one with `GET /bulk-payments/{BulkPaymentId}/payments/{PaymentId}`. Bulk/Batch Payments are kept separate from single payments: `GET /payments/{PaymentId}` returns only payments made on `POST /payments`, and a batch payment\'s `PaymentId` returns `404` there. `BulkPaymentId`, like `PaymentId`, is assigned by the LFI: 1 to 40 characters matching `^[A-Za-z0-9_-]+$`, opaque and case-sensitive, and passed on exactly as received.\n\n' +
       'A Bulk and Batch consent is its own consent shape, identified by `BulkBatchPayment`. It carries no `Permissions`, `CurrencyRequest`, `PaymentPurposeCode`, `DebtorReference` or `CreditorReference`, and its PII carries only a Bulk and Batch `Risk` block describing the submission as a whole. The User authorizes the batch once, with no account selection, as the payments in one batch may be made from different accounts. Bulk and Batch Payments are for SME and Corporate customers, not Retail.\n\n' +
       'On the LFI side, Ozone Connect gains `POST /bulk-payments`, `GET /bulk-payments/{bulkPaymentId}` and `GET /bulk-payments/{bulkPaymentId}/payments/{paymentId}`, the Bulk and Batch counterparts of the payment operations. The v2.1 file endpoints and the execution report are removed.\n\n' +
       '**Optional for LFIs.** In v2.2, delivering Bulk and Batch Payments is optional for LFIs. An LFI that offers them implements the LFI requirements linked below. As no LFI built the v2.1 file model, there is no live integration to migrate.',
@@ -1456,8 +1456,148 @@ export const VERSION_CHANGES: VersionChange[] = [
     changeId: 'v2.1-to-v2.2',
     fromVersion: 'v2.1',
     toVersion: 'v2.2-rc2',
-    introducedIn: 'v2.2-rc1',
+    introducedIn: 'v2.2-rc2',
     number: 26,
+    category: 'Behaviour change',
+    title: 'Domestic Payment PII — IBANs, English names and address lines are constrained by pattern',
+    summary:
+      'In the Domestic Payment PII `Initiation`, Debtor and Creditor Account `Identification` MUST be a UAE IBAN, the English account, trading and creditor names accept Latin letters, digits, space and `&\'.,()/-` only, and each Creditor and Creditor Agent `AddressLine` accepts the ISO 20022 `x` character set only. The patterns state the formats LFIs already enforce. Arabic names and field lengths are unchanged.',
+    description:
+      'In v2.1 the Domestic Payment PII is bounded by length alone. `Identification` on the Debtor and Creditor Accounts is a free string although a domestic payment is made between UAE IBANs, and the English names and address lines accept any character. LFIs already reject values outside the formats they can process, but the specification did not say what those formats are.\n\n' +
+      'v2.2 adds format validation to the Domestic Payment PII `Initiation`, in the `AEBankServiceInitiationRichAuthorizationRequests` namespace.\n\n' +
+      '**UAE IBAN.** `Identification` on the Debtor Account (`...AEBankServiceInitiationDebtorAccountProperties`) and on the Creditor Account (`...AEDomesticCreditorAccountProperties`) MUST match `^AE[0-9]{21}$`: `AE` followed by 21 digits, with no spaces.\n\n' +
+      '**English names.** `Name.en` on the Debtor Account, `Name.en` and `TradingName.en` on the Creditor Account, and `Name` on the Creditor (`...AECreditorProperties`) take `^[A-Za-z0-9 &\'.,()\\/-]+$` — Latin letters, digits, space, ampersand, apostrophe, period, comma, parentheses, forward slash and hyphen. The one set covers both personal and business names, and is the set business names take on the party claims (§8).\n\n' +
+      '**Address lines.** Each `AddressLine` on the Creditor and Creditor Agent `PostalAddress` takes `^[A-Za-z0-9 \\/?:().,\'+-]+$`, the ISO 20022 `x` character set, as on `AEResidentialAddress` in the Leads API (§9). An address still has 1 to 7 lines of up to 70 characters. These addresses now reference a new `AEBankServiceInitiationRichAuthorizationRequests.AEAddress`, the Standards address carrying the pattern; the shared `AEAddress`, which `Risk` also uses, is unchanged.\n\n' +
+      'To carry the patterns, `Identification`, `Name` and `TradingName` on the Domestic Creditor Account become inline schemas rather than references to the shared `AEIdentification`, `AEName` and `AETradingName`, which International creditor accounts and `Risk` continue to use unchanged.\n\n' +
+      '**Where it applies.** The Debtor Account schema is shared with the International Payment PII, so an International payment\'s Debtor Account carries the same IBAN and name validation; the International Creditor is unchanged. The Debtor Account, Creditor Account, Creditor and Creditor Agent schemas are also used by each payment in a Bulk and Batch submission (`AEBankServiceInitiation.AEFilePaymentInitiation`, §24), so `POST /bulk-payments` carries the same validation. Arabic names (`Name.ar`, `TradingName.ar`), field lengths and the other address fields are unchanged throughout.\n\n' +
+      'The patterns apply to the PII the TPP sends at `POST /par`, `POST /payments` and `POST /bulk-payments`. They describe the formats LFIs already enforce, so a value outside them was already rejected; what changes is that the contract is now written down. A TPP that checks the values against these patterns before it encrypts the PII can correct them with the User rather than have the consent or payment fail.\n\n' +
+      'Nothing changes for LFIs, whose existing validation the patterns describe. The same patterns are declared on each API Hub and Ozone Connect schema that carries the decoded PII.\n\n' +
+      'The change is published in the v2.2-rc2 release of the Authorization Endpoints and Bank Initiation API descriptions, v2.2.7 of the API Hub Consent Manager, and, on Ozone Connect, v2.2.9 of Bank Service Initiation, v2.2.9 of CAAP Operations and v2.2.6 of Consent Events and Actions in the api-specs repository, which is what the endpoint pages below render.',
+    docsPaths: [
+      {
+        label: 'TPP guide — Debtor Account',
+        path: `${SI_TPP}/personal-identifiable-information/debtor-account`,
+      },
+      {
+        label: 'TPP guide — Creditor',
+        path: `${SI_TPP}/personal-identifiable-information/creditor`,
+      },
+      {
+        label: 'TPP specification — consent-time PII',
+        path: `${SI_TPP}/personal-identifiable-information/api-schema/pii-par`,
+      },
+      {
+        label: 'TPP specification — payment-time PII',
+        path: `${SI_TPP}/personal-identifiable-information/api-schema/pii-payments`,
+      },
+      {
+        label: 'Ozone Connect specification — consent-time PII',
+        path: `${SI_LFI}/personal-identifiable-information/api-schema/pii-par`,
+      },
+      {
+        label: 'Ozone Connect specification — payment-time PII',
+        path: `${SI_LFI}/personal-identifiable-information/api-schema/pii-payments`,
+      },
+    ],
+    audience: 'Both',
+    areas: ['Service Initiation', 'Payments', 'Consent Manager', 'Ozone Connect', 'Data Quality'],
+    specs: [
+      'uae-authorization-endpoints-openapi',
+      'uae-bank-initiation-openapi',
+      'uae-api-hub-consent-manager-openapi',
+      'uae-ozone-connect-bank-service-initiation-openapi',
+      'uae-ozone-connect-caap-operations-openapi',
+      'uae-ozone-connect-consent-events-actions-openapi',
+    ],
+    endpoints: [
+      { label: 'POST /par', path: `${CONSENT_TPP}/open-api/par` },
+      { label: 'POST /payments', path: `${SI_TPP}/open-api/payments` },
+      {
+        label: 'POST /bulk-payments',
+        path: `${SI_TPP}/domestic-payments/bulk-batch-payments/open-api/bulk-payments`,
+      },
+      { label: 'POST /payments (Ozone Connect)', path: `${SI_LFI}/open-api/payments` },
+      {
+        label: 'POST /bulk-payments (Ozone Connect)',
+        path: `${SI_LFI}/domestic-payments/bulk-batch-payments/open-api/bulk-payments`,
+      },
+    ],
+    affectedPaths: [
+      `${SI_TPP}/personal-identifiable-information/api-schema/pii-par`,
+      `${SI_TPP}/personal-identifiable-information/api-schema/pii-payments`,
+      `${SI_LFI}/personal-identifiable-information/api-schema/pii-par`,
+      `${SI_LFI}/personal-identifiable-information/api-schema/pii-payments`,
+    ],
+  },
+  {
+    changeId: 'v2.1-to-v2.2',
+    fromVersion: 'v2.1',
+    toVersion: 'v2.2-rc2',
+    introducedIn: 'v2.2-rc2',
+    number: 27,
+    category: 'Behaviour change',
+    title: 'Lead submission needs an email address or a phone number, not always an email address',
+    summary:
+      '`POST /leads` no longer requires `Email` on its own. A lead MUST carry `Email`, `PhoneNumber` or both, and the `201` response reflects the lead as created. As with any lead, an LFI rejects it only if it cannot follow it up.',
+    description:
+      'In v2.1, `Data.Email` is required on every `POST /leads` request and `PhoneNumber` is optional. A lead exists so that the LFI can contact the customer about a product, and a phone number serves that purpose as well as an email address, but a TPP that held a phone number and no email address could not submit the lead.\n\n' +
+      '**At least one contact method.** In v2.2, `Email` is removed from the request\'s `required` list and replaced by an `anyOf` of two `required` lists, one naming `Email` and one naming `PhoneNumber`. A lead MUST carry at least one of them and MAY carry both; a request with neither is invalid. `Name`, `EmiratesId`, `MarketingOptOut` and `ProductCategories` remain required.\n\n' +
+      '**The response follows the lead.** The `201` response reflects the lead as created, so the same rule applies to it: `Data.Email` is no longer required on its own, and at least one of `Email` and `PhoneNumber` is returned. `LeadId`, `Name`, `EmiratesId` and `MarketingOptOut` remain required.\n\n' +
+      '**Ozone Connect.** The same change is made to `data.Email` on the Ozone Connect `POST /leads` request and response, so a lead may reach the LFI with `data.PhoneNumber` and no `data.Email`. As with any lead, the LFI rejects it only if it cannot follow it up. The LFI\'s `201` may then carry `data.PhoneNumber` without `data.Email`.\n\n' +
+      'Every request that was valid in v2.1 is still valid, and a TPP that always sends an email address receives it back in the response as before. Only a TPP that chooses to send a lead without an email address receives a `201` without `Data.Email`, and it must not then expect one. The patterns on the lead\'s fields (§9) are unchanged.\n\n' +
+      'The change is published in the v2.2-rc2 release of the Product API description and the v2.2.4 release of the Ozone Connect Bank Products Data API description in the api-specs repository, which is what the endpoint pages below render.',
+    docsPaths: [
+      {
+        label: 'TPP guide — lead request fields',
+        path: `${PRODUCTS_TPP}/api-guide`,
+      },
+      {
+        label: 'LFI guide — accepting and rejecting a lead',
+        path: `${PRODUCTS_LFI}/api-guide`,
+      },
+      {
+        label: 'LFI requirements — Create a Lead',
+        path: `${PRODUCTS_LFI}/requirements`,
+      },
+      {
+        label: 'TPP specification',
+        path: `${PRODUCTS_TPP}/open-api/leads`,
+      },
+      {
+        label: 'Ozone Connect specification',
+        path: `${PRODUCTS_LFI}/open-api/leads`,
+      },
+    ],
+    audience: 'Both',
+    areas: ['Products & Leads', 'Ozone Connect'],
+    specs: [
+      'uae-product-openapi',
+      'uae-ozone-connect-bank-products-data-openapi',
+    ],
+    endpoints: [
+      {
+        label: 'POST /leads (TPP)',
+        path: `${PRODUCTS_TPP}/open-api/leads`,
+      },
+      {
+        label: 'POST /leads (Ozone Connect)',
+        path: `${PRODUCTS_LFI}/open-api/leads`,
+      },
+    ],
+    affectedPaths: [
+      `${PRODUCTS_TPP}/api-guide`,
+      `${PRODUCTS_TPP}/open-api/leads`,
+      `${PRODUCTS_LFI}/api-guide`,
+      `${PRODUCTS_LFI}/requirements`,
+      `${PRODUCTS_LFI}/open-api/leads`,
+    ],
+  },
+  {
+    changeId: 'v2.1-to-v2.2',
+    fromVersion: 'v2.1',
+    toVersion: 'v2.2-rc2',
+    introducedIn: 'v2.2-rc1',
+    number: 28,
     category: 'New capability',
     title: 'Data deletion confirmation — attestations sub-resource',
     summary:
@@ -1517,7 +1657,7 @@ export const VERSION_CHANGES: VersionChange[] = [
     fromVersion: 'v2.1',
     toVersion: 'v2.2-rc2',
     introducedIn: 'v2.2-rc1',
-    number: 27,
+    number: 29,
     category: 'New capability',
     title: 'Sharia-compliant product data — expected profit rates, finance rates, and Takaful',
     summary:
@@ -1530,7 +1670,7 @@ export const VERSION_CHANGES: VersionChange[] = [
       '**`ShariaFinanceRates`** is the finance-rate parallel — `AEProductShariaFinanceRate1Types`, a `oneOf` discriminated on `RateType` across `FixedProfit`, `VariableProfit` and `HybridProfit`. The two new Sharia types compose the existing fixed and variable rate property sets and the existing finance-rate properties with a new `AEProductShariaProfitCalculationMethod1Properties`, whose calculation basis adds `UnusedCreditLine` and `UtilizedLimit` to the three conventional values. `HybridProfit` reuses the existing `AEProductHybridProfitRateProperties` unchanged.\n\n' +
       'Where the rates are account-scoped, `ShariaFinanceRates` may be sent in cleartext or as a JWE at the LFI\'s discretion — exactly the choice `FinanceRates` already offers, and for the same reason. The public products catalogue is answered without a customer and so has no JWE variant, again matching `FinanceRates`. `ExpectedProfitRates` is cleartext on every surface.\n\n' +
       '**`TakafulRequired`** (boolean) and **`TakafulDescription`** (up to 500 characters) complete the set. Takaful is the Sharia-compliant alternative to conventional insurance, and where a product requires cover a TPP needs to be able to say both that it is required and what it is for.\n\n' +
-      'Every field added here is optional. An LFI that offers no Islamic products sends nothing new and stays conformant; an LFI that has been approximating profit rates in the interest-based fields can move them across. Nothing is removed, no enum is narrowed, and a v2.1 product payload still validates unchanged — §28 covers the one place where the *meaning* of an existing field narrows.\n\n' +
+      'Every field added here is optional. An LFI that offers no Islamic products sends nothing new and stays conformant; an LFI that has been approximating profit rates in the interest-based fields can move them across. Nothing is removed, no enum is narrowed, and a v2.1 product payload still validates unchanged — §30 covers the one place where the *meaning* of an existing field narrows.\n\n' +
       'One internal refactor is visible in the documents but not on the wire: the inline `RateDetails` definition under `DepositRates` is extracted into a shared `AEProductRateDetails1Properties` so `ExpectedProfitRates` can reuse it. The extracted definition is identical to the inline one it replaces, so `DepositRates` is unchanged.\n\n' +
       'The change lands on four documents — `AEProduct` in Account Information, `ProductDetails` in Products & Leads, and their Ozone Connect counterparts `CbuaeProduct` in Bank Data Sharing and `ProductDetails` in Bank Products Data — which is what the endpoint pages below render.',
     docsPaths: [
@@ -1597,7 +1737,7 @@ export const VERSION_CHANGES: VersionChange[] = [
     fromVersion: 'v2.1',
     toVersion: 'v2.2-rc2',
     introducedIn: 'v2.2-rc1',
-    number: 28,
+    number: 30,
     category: 'Behaviour change',
     title: 'Interest and profit calculation methods are separate fields',
     summary:
@@ -1608,7 +1748,7 @@ export const VERSION_CHANGES: VersionChange[] = [
       'No enum changes, no field is removed, and neither field is required, so **a v2.1 payload still validates against v2.2 unchanged.** What changes is meaning, not constraint: an LFI that populated `InterestCalculationMethod` to convey the basis of an Islamic profit calculation is, from v2.2, sending a valid value in the wrong field. It should move to `ProfitCalculationMethod`.\n\n' +
       'Because nothing rejects the old placement, this will not surface as a validation failure on either surface — which is the reason to record it. An LFI that reads the change as cosmetic and leaves the value where it is stays conformant while publishing product data that now says something it does not mean.\n\n' +
       'The consequence for a TPP is the mirror of that. A TPP reading only `InterestCalculationMethod` will, as LFIs move their Islamic products across, silently lose the calculation basis for exactly those products — no error, just an absent field where a value used to be. Reading both fields and preferring whichever is populated is the safe form for as long as the two placements coexist.\n\n' +
-      'This is distinct from the calculation method on the new Sharia finance-rate types in §27. That one — `AEProductShariaProfitCalculationMethod1Properties` — carries five values, adding `UnusedCreditLine` and `UtilizedLimit`, and it is a new schema reached only through the new `ShariaFinanceRates` field. The conventional profit-rate structures continue to reference the shared three-value `AEProductInterestCalculationMethod`, which is itself unchanged.\n\n' +
+      'This is distinct from the calculation method on the new Sharia finance-rate types in §29. That one — `AEProductShariaProfitCalculationMethod1Properties` — carries five values, adding `UnusedCreditLine` and `UtilizedLimit`, and it is a new schema reached only through the new `ShariaFinanceRates` field. The conventional profit-rate structures continue to reference the shared three-value `AEProductInterestCalculationMethod`, which is itself unchanged.\n\n' +
       'The same four documents that carry the Sharia product fields carry this split, which is what the endpoint pages below render.',
     docsPaths: [
       {
@@ -1666,7 +1806,7 @@ export const VERSION_CHANGES: VersionChange[] = [
     fromVersion: 'v2.1',
     toVersion: 'v2.2-rc2',
     introducedIn: 'v2.2-rc1',
-    number: 29,
+    number: 31,
     category: 'New capability',
     title: 'Balance components, transaction allocations and statement balances carry a Shari\'ah description',
     summary:
@@ -1676,7 +1816,7 @@ export const VERSION_CHANGES: VersionChange[] = [
       'v2.2 adds `BalanceDescription` to `AEAmountWithCategorization` — free text, 1 to 500 characters, naming the specific Shari\'ah-compliant charge, payment or reward that the component represents. It supplements the category rather than replacing it: the enum still classifies the part, and the description says which part it is.\n\n' +
       'One field addition reaches three endpoints, because the schema is used in three places. On the TPP-facing side, `Components` on `AEBalance` is served by the balances endpoint, `Allocations` on `AETransaction` by the transactions endpoint, and `Components` on `AEBalanceWithCategorization` — the opening and closing balance of a statement — by the statements endpoint. Ozone Connect mirrors all three: `components` on `CbuaeBalance`, `allocations` on `CbuaeTransaction`, and `Components` on `AEBalanceWithCategorization` under `AEStatements`.\n\n' +
       'Statements are easy to miss here, because the field arrives on them through a schema neither the balances nor the transactions response references. An implementer scoping this change from the balance and transaction payloads alone will not see it.\n\n' +
-      'The field is optional and additive on both surfaces, and is required on neither. An LFI that offers no Islamic products has nothing to do, and a v2.1 payload validates unchanged. It is recorded separately from the Sharia product fields in §27 because it lands on the balances, transactions and statements endpoints rather than on product data, so it is a different piece of work for whoever implements it.\n\n' +
+      'The field is optional and additive on both surfaces, and is required on neither. An LFI that offers no Islamic products has nothing to do, and a v2.1 payload validates unchanged. It is recorded separately from the Sharia product fields in §29 because it lands on the balances, transactions and statements endpoints rather than on product data, so it is a different piece of work for whoever implements it.\n\n' +
       'Both the Account Information and the Ozone Connect Bank Data Sharing documents carry the field in their v2.2 release, which is what the endpoint pages below render.',
     docsPaths: [
       {

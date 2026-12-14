@@ -14,8 +14,8 @@ sequenceDiagram
         LFI-->>-Hub: 200 {status: valid}
         Hub-->>-TPP: 200 {request_uri}
     else status: invalid
-        LFI-->>-Hub: 200 {status: invalid, userMessage}
-        Hub-->>-TPP: 4xx error; consent not created
+        LFI-->>Hub: 200 {status: invalid, userMessage}
+        Hub-->>TPP: 4xx error, consent not created
         Note over TPP: Journey ends
     end
 
@@ -32,10 +32,10 @@ sequenceDiagram
         CAAP->>+LFI: POST /users/actions/register/complete (challengeResponse)
         LFI-->>-CAAP: 200 {registrationStatus: Complete}
     else No challenge
-        LFI-->>-CAAP: 200 {providerUserIdentifier.userId, registrationStatus: Complete}
+        LFI-->>CAAP: 200 {providerUserIdentifier.userId, registrationStatus: Complete}
     end
 
-    Note over CAAP,LFI: end user registered; CAAP now builds the authorization page
+    Note over CAAP,LFI: end user registered, CAAP now builds the authorization page
 
     alt Bank Data Sharing
         CAAP->>+LFI: GET /accounts (o3-caap-consent-use-case: accounts)

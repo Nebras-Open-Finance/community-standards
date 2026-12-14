@@ -33,6 +33,37 @@ export interface ErrataSection {
 
 const OZONE = 'https://github.com/Nebras-Open-Finance/api-specs/blob/ozone'
 
+// v2.1 Bank Data Sharing endpoint pages that carry an account identifier, in a
+// path parameter, a response, or both. The two surfaces slug differently: the
+// TPP side has `/parties` and `/product`, Ozone Connect `/customer` and
+// `/products`.
+const V21_DS_TPP_ACCOUNT_SLUGS = [
+  'accounts',
+  'accounts-AccountId',
+  'accounts-AccountId-balances',
+  'accounts-AccountId-beneficiaries',
+  'accounts-AccountId-direct-debits',
+  'accounts-AccountId-parties',
+  'accounts-AccountId-product',
+  'accounts-AccountId-scheduled-payments',
+  'accounts-AccountId-standing-orders',
+  'accounts-AccountId-statements',
+  'accounts-AccountId-transactions',
+]
+const V21_DS_LFI_ACCOUNT_SLUGS = [
+  'accounts',
+  'accounts-AccountId',
+  'accounts-AccountId-balances',
+  'accounts-AccountId-beneficiaries',
+  'accounts-AccountId-customer',
+  'accounts-AccountId-direct-debits',
+  'accounts-AccountId-products',
+  'accounts-AccountId-scheduled-payments',
+  'accounts-AccountId-standing-orders',
+  'accounts-AccountId-statements',
+  'accounts-AccountId-transactions',
+]
+
 export const ERRATA_SECTIONS: ErrataSection[] = [
   {
     errataId: 'v2.1-errata2',
@@ -1139,6 +1170,235 @@ export const ERRATA_SECTIONS: ErrataSection[] = [
       '/tech/lfi-api-hub/v2.1/consent-events/open-api/validate',
       '/tech/lfi-api-hub/v2.1/consent-events/open-api/event-op',
       '/tech/lfi-api-hub/v2.1/caap/open-api/consent-actions-validate',
+    ],
+  },
+  {
+    errataId: 'v2.1-errata3',
+    version: 'v2.1',
+    number: 6,
+    title: 'Account identifier — AccountId limit raised to 100 characters and constrained to the base64url alphabet, on every surface',
+    summary:
+      'AccountId, and every account identifier the API Hub and Ozone Connect carry, is now 1 to 100 characters matching ^[A-Za-z0-9_-]+$. The TPP-facing limit was 40 characters; most API Hub and Ozone Connect schemas declared no limit or format at all.',
+    description:
+      'In v2.1 the account identifier was constrained inconsistently. The Account Information AccountId schema allowed 1 to 40 characters with no format, but the AccountId path parameter and the AccountId on each statement were declared as plain strings and did not reference it. On the LFI side, the API Hub Consent Manager and most Ozone Connect schemas declared the identifier as a plain string with no length or format, so an LFI could return an identifier the TPP-facing specification did not allow, and the API Hub would pass it to the TPP unchanged.\n\n' +
+      'Every account identifier now has the same format: minLength 1, maxLength 100 and pattern ^[A-Za-z0-9_-]+$ — the base64url alphabet of letters, digits, hyphen and underscore. The Standards descriptions now also state that the identifier is opaque and case-sensitive, and must be passed on exactly as received.\n\n' +
+      'Standards (v2.1-errata3): AccountId in the Account Information API, now referenced by the AccountId path parameter on every /accounts/{AccountId}/* operation and by AccountId on each statement; AEAccountIdType in the Account Opening API; and AccountOpeningServiceInitiation.AEAccountIdType in the Webhook Template.\n\n' +
+      'API Hub Consent Manager (v2.1.10 to v2.1.11): the accountIds items an LFI patches onto a consent (ConsentManager.AccountIdentifiers), the accountId path parameter on GET /accounts/{accountId}/consents, and accountId on GET /payment-log.\n\n' +
+      'Ozone Connect Bank Data Sharing (v2.1.11 to v2.1.12): the accountId path parameter on every /accounts/{accountId}/* operation, id on CbuaeAccount, and the account identifier on balances, transactions, direct debits, scheduled payments, standing orders, products, beneficiaries and statements.\n\n' +
+      'Ozone Connect Bank Service Initiation (v2.1.8 to v2.1.9): the identifier of a newly opened account, AEAccountIdType and AccountOpeningServiceInitiation.AEAccountIdType, where the limit rises from 40 to 100.\n\n' +
+      'Ozone Connect Consent Events and Actions (v2.1.7 to v2.1.8): the accountIds items (ConsentManager.AccountIdentifiers).\n\n' +
+      'Ozone Connect CAAP Operations (v2.1.5 to v2.1.7, which also carries §8): the accountId path parameter, the accountIds items on the augment and validate consent requests, accountId on the augment consent response, and id on CbuaeAccount.',
+    rationale:
+      'The 40-character limit did not match the identifiers LFIs already issue, some of which are longer, and the API Hub passes the identifier the LFI assigns to the TPP unchanged. The limit is raised to 100 so that the TPP-facing specification describes the identifiers TPPs actually receive, and the same format is applied on the API Hub and Ozone Connect so that an identifier valid at one hop is valid at every other. The pattern is the base64url alphabet, which keeps the value safe in a URL path and in a comma-separated list.\n\n' +
+      'Impact on TPPs: a TPP that stores or validates AccountId at 40 characters must accept identifiers of up to 100. The identifier is opaque and case-sensitive, and must be passed on exactly as received.\n\n' +
+      'Impact on LFIs: every account identifier returned through Ozone Connect must be 1 to 100 characters from the base64url alphabet. The standard Base64 characters +, / and =, and any other punctuation, are excluded.\n\n' +
+      'Parity across the Standards, API Hub and Ozone Connect is now enforced by the identifier-format parity test in the api-specs repository. The correction is inherited unchanged by v2.2, so there is no v2.1-to-v2.2 delta.',
+    effectiveDate: '2026-12-08',
+    specs: [
+      'uae-account-information-openapi',
+      'uae-account-opening-service-initiation-openapi',
+      'uae-webhook-template-openapi',
+      'uae-api-hub-consent-manager-openapi',
+      'uae-ozone-connect-bank-data-sharing-openapi',
+      'uae-ozone-connect-bank-service-initiation-openapi',
+      'uae-ozone-connect-consent-events-actions-openapi',
+      'uae-ozone-connect-caap-operations-openapi',
+    ],
+    schemas: [
+      'AccountId',
+      'AEAccountIdType',
+      'AccountOpeningServiceInitiation.AEAccountIdType',
+      'ConsentManager.AccountIdentifiers',
+      'CbuaeAccount',
+    ],
+    endpoints: [
+      { label: 'GET /accounts/{AccountId}', path: '/tech/api-specs/v2.1/tpp/data-sharing/accounts-AccountId' },
+      { label: 'GET /accounts/{AccountId}/statements', path: '/tech/api-specs/v2.1/tpp/data-sharing/accounts-AccountId-statements' },
+      { label: 'GET /accounts/{accountId} (Ozone Connect)', path: '/tech/api-specs/v2.1/ozone-connect/data-sharing/accounts-AccountId' },
+      { label: 'PATCH /consents/{consentId} (Consent Manager)', path: '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/patch-consents-consentId' },
+      { label: 'GET /accounts/{accountId}/consents (Consent Manager)', path: '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/accounts-accountId-consents' },
+      { label: 'GET /payment-log (Consent Manager)', path: '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/payment-log' },
+    ],
+    githubSources: [
+      {
+        label: 'dist/standards/v2.1-errata3/uae-account-information-openapi.yaml',
+        url: `${OZONE}/dist/standards/v2.1-errata3/uae-account-information-openapi.yaml`,
+      },
+      {
+        label: 'dist/standards/v2.1-errata3/uae-account-opening-service-initiation-openapi.yaml',
+        url: `${OZONE}/dist/standards/v2.1-errata3/uae-account-opening-service-initiation-openapi.yaml`,
+      },
+      {
+        label: 'dist/standards/v2.1-errata3/uae-webhook-template-openapi.yaml',
+        url: `${OZONE}/dist/standards/v2.1-errata3/uae-webhook-template-openapi.yaml`,
+      },
+      {
+        label: 'dist/api-hub/v2.1.x/uae-api-hub-consent-manager-openapi.yaml',
+        url: `${OZONE}/dist/api-hub/v2.1.x/uae-api-hub-consent-manager-openapi.yaml`,
+      },
+      {
+        label: 'dist/ozone-connect/v2.1.x/uae-ozone-connect-bank-data-sharing-openapi.yaml',
+        url: `${OZONE}/dist/ozone-connect/v2.1.x/uae-ozone-connect-bank-data-sharing-openapi.yaml`,
+      },
+      {
+        label: 'dist/ozone-connect/v2.1.x/uae-ozone-connect-bank-service-initiation-openapi.yaml',
+        url: `${OZONE}/dist/ozone-connect/v2.1.x/uae-ozone-connect-bank-service-initiation-openapi.yaml`,
+      },
+      {
+        label: 'dist/ozone-connect/v2.1.x/uae-ozone-connect-consent-events-actions-openapi.yaml',
+        url: `${OZONE}/dist/ozone-connect/v2.1.x/uae-ozone-connect-consent-events-actions-openapi.yaml`,
+      },
+      {
+        label: 'dist/ozone-connect/v2.1.x/uae-ozone-connect-caap-operations-openapi.yaml',
+        url: `${OZONE}/dist/ozone-connect/v2.1.x/uae-ozone-connect-caap-operations-openapi.yaml`,
+      },
+    ],
+    relatedStandards: [
+      { label: 'Banking — Data Sharing', path: '/tech/tpp-standards/v2.1/banking/data-sharing/' },
+    ],
+    affectedPaths: [
+      // Standards — Account Information
+      ...V21_DS_TPP_ACCOUNT_SLUGS.map((s) => `/tech/tpp-standards/v2.1/banking/data-sharing/open-api/${s}`),
+      ...V21_DS_TPP_ACCOUNT_SLUGS.map((s) => `/tech/api-specs/v2.1/tpp/data-sharing/${s}`),
+      // Ozone Connect — Bank Data Sharing
+      ...V21_DS_LFI_ACCOUNT_SLUGS.map((s) => `/tech/lfi-api-hub/v2.1/banking/data-sharing/open-api/${s}`),
+      ...V21_DS_LFI_ACCOUNT_SLUGS.map((s) => `/tech/api-specs/v2.1/ozone-connect/data-sharing/${s}`),
+      // API Hub Consent Manager
+      '/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/patch-consents-consentId',
+      '/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/accounts-accountId-consents',
+      '/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log',
+      '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/patch-consents-consentId',
+      '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/accounts-accountId-consents',
+      '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/payment-log',
+      // Ozone Connect — Consent Events and Actions, CAAP Operations
+      '/tech/lfi-api-hub/v2.1/consent-events/open-api/validate',
+      '/tech/lfi-api-hub/v2.1/consent-events/open-api/event-op',
+      '/tech/lfi-api-hub/v2.1/caap/open-api/accounts',
+      '/tech/lfi-api-hub/v2.1/caap/open-api/accounts-accountId',
+      '/tech/lfi-api-hub/v2.1/caap/open-api/consent-actions-validate',
+      '/tech/api-specs/v2.1/ozone-connect/consent-events/validate',
+      '/tech/api-specs/v2.1/ozone-connect/consent-events/event-op',
+      '/tech/api-specs/v2.1/ozone-connect/caap/accounts',
+      '/tech/api-specs/v2.1/ozone-connect/caap/accounts-accountId',
+      '/tech/api-specs/v2.1/ozone-connect/caap/consent-actions-validate',
+    ],
+  },
+  {
+    errataId: 'v2.1-errata3',
+    version: 'v2.1',
+    number: 7,
+    title: 'Payment identifier — PaymentId constrained to the base64url alphabet, on every surface',
+    summary:
+      'PaymentId, and every payment identifier the API Hub and Ozone Connect carry, now matches ^[A-Za-z0-9_-]+$ within the existing 1 to 40 characters. The API Hub payment log no longer describes the identifier as a UUID.',
+    description:
+      'The Bank Initiation AEPaymentId schema allowed 1 to 40 characters with no format, and the PaymentId path parameter on GET /payments/{PaymentId} repeated the length limits rather than referencing it. The LFI-side schemas that carry the same identifier — data.id in the Ozone Connect POST /payments response, and the payment identifiers on the API Hub payment log — declared it as a plain string, and the payment log described it as a unique id for the payment in uuid-v4 format.\n\n' +
+      'Every payment identifier now has the same format: minLength 1, maxLength 40 and pattern ^[A-Za-z0-9_-]+$, the pattern the account identifier uses (§6). The Standards descriptions now also state that the identifier is opaque and case-sensitive, and must be passed on exactly as received.\n\n' +
+      'Standards (v2.1-errata3): AEPaymentId in the Bank Initiation API, now referenced by the PaymentId path parameter; and UAEPaymentAPI.AEPaymentId in the Webhook Template, carried on the payment status event.\n\n' +
+      'API Hub Consent Manager (v2.1.10 to v2.1.11): paymentId and authorizationCode.paymentId on GET /payment-log, the id of the paymentResponse it returns, and the id path parameter on PATCH /payment-log/{id}. The paymentResponse id is now described as the identifier the LFI assigned to the payment, which the TPP receives as PaymentId, rather than as a UUID.\n\n' +
+      'Ozone Connect Bank Service Initiation (v2.1.8 to v2.1.9): data.id in AEPaymentIdResponse and the paymentId path parameter.',
+    rationale:
+      'The API Hub passes the identifier the LFI assigns to the TPP unchanged, so the identifier the LFI returns must already meet the Standards limit. Declaring the limit only on the TPP-facing specification left an LFI free to return a value that specification did not allow. The pattern is added for the same reason as on the account identifier, and the UUID description is removed from the payment log because the identifier is whatever the LFI assigned, which need not be a UUID.\n\n' +
+      'Impact on TPPs: none beyond the format now being stated. The length limit is unchanged, and PaymentId is opaque and case-sensitive, and must be passed on exactly as received.\n\n' +
+      'Impact on LFIs: the identifier returned in data.id from Ozone Connect POST /payments must be 1 to 40 characters from the base64url alphabet. A UUID, the format the specification examples use, already conforms.\n\n' +
+      'Parity across the Standards, API Hub and Ozone Connect is now enforced by the identifier-format parity test in the api-specs repository. The correction is inherited unchanged by v2.2, so there is no v2.1-to-v2.2 delta.',
+    effectiveDate: '2026-12-08',
+    specs: [
+      'uae-bank-initiation-openapi',
+      'uae-webhook-template-openapi',
+      'uae-api-hub-consent-manager-openapi',
+      'uae-ozone-connect-bank-service-initiation-openapi',
+    ],
+    schemas: ['AEPaymentId', 'UAEPaymentAPI.AEPaymentId', 'AEPaymentIdResponse'],
+    endpoints: [
+      { label: 'POST /payments', path: '/tech/api-specs/v2.1/tpp/service-initiation/payments' },
+      { label: 'GET /payments/{PaymentId}', path: '/tech/api-specs/v2.1/tpp/service-initiation/payments-PaymentId' },
+      { label: 'POST /payments (Ozone Connect)', path: '/tech/api-specs/v2.1/ozone-connect/service-initiation/payments' },
+      { label: 'GET /payment-log (Consent Manager)', path: '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/payment-log' },
+      { label: 'PATCH /payment-log/{id} (Consent Manager)', path: '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/payment-log-id' },
+    ],
+    githubSources: [
+      {
+        label: 'dist/standards/v2.1-errata3/uae-bank-initiation-openapi.yaml',
+        url: `${OZONE}/dist/standards/v2.1-errata3/uae-bank-initiation-openapi.yaml`,
+      },
+      {
+        label: 'dist/standards/v2.1-errata3/uae-webhook-template-openapi.yaml',
+        url: `${OZONE}/dist/standards/v2.1-errata3/uae-webhook-template-openapi.yaml`,
+      },
+      {
+        label: 'dist/api-hub/v2.1.x/uae-api-hub-consent-manager-openapi.yaml',
+        url: `${OZONE}/dist/api-hub/v2.1.x/uae-api-hub-consent-manager-openapi.yaml`,
+      },
+      {
+        label: 'dist/ozone-connect/v2.1.x/uae-ozone-connect-bank-service-initiation-openapi.yaml',
+        url: `${OZONE}/dist/ozone-connect/v2.1.x/uae-ozone-connect-bank-service-initiation-openapi.yaml`,
+      },
+    ],
+    relatedStandards: [
+      { label: 'Banking — Service Initiation', path: '/tech/tpp-standards/v2.1/banking/service-initiation/' },
+    ],
+    affectedPaths: [
+      // Standards — Bank Initiation, Webhook Template
+      '/tech/tpp-standards/v2.1/banking/service-initiation/open-api/payments',
+      '/tech/tpp-standards/v2.1/banking/service-initiation/open-api/payments-PaymentId',
+      '/tech/tpp-standards/v2.1/banking/service-initiation/open-api/payments-idempotency',
+      '/tech/tpp-standards/v2.1/webhooks/payment-status/open-api',
+      '/tech/api-specs/v2.1/tpp/service-initiation/payments',
+      '/tech/api-specs/v2.1/tpp/service-initiation/payments-PaymentId',
+      '/tech/api-specs/v2.1/tpp/service-initiation/payments-idempotency',
+      '/tech/api-specs/v2.1/tpp/webhooks/payment-status',
+      // API Hub Consent Manager
+      '/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log',
+      '/tech/lfi-api-hub/v2.1/api-hub/consent-manager/open-api/payment-log-id',
+      '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/payment-log',
+      '/tech/api-specs/v2.1/api-hub/consent-manager/open-api/payment-log-id',
+      // Ozone Connect — Bank Service Initiation
+      '/tech/lfi-api-hub/v2.1/banking/service-initiation/open-api/payments',
+      '/tech/lfi-api-hub/v2.1/banking/service-initiation/open-api/payments-PaymentId',
+      '/tech/api-specs/v2.1/ozone-connect/service-initiation/payments',
+      '/tech/api-specs/v2.1/ozone-connect/service-initiation/payments-PaymentId',
+    ],
+  },
+  {
+    errataId: 'v2.1-errata3',
+    version: 'v2.1',
+    number: 8,
+    title: 'Ozone Connect CAAP Operations — decoded payment PII aligned with the Standards Domestic and International Payment PII',
+    summary:
+      'The decoded PersonalIdentifiableInformation on the payment consent carried by CAAP Operations now shows the v2.1 Standards Domestic and International Payment PII, in place of the v2.0 AEPaymentConsentPII. The encrypted form the LFI receives is unchanged.',
+    description:
+      'In CAAP Operations, the Bank Service Initiation consent (OzoneConnectConsentEventActionAPIs.AEServiceInitiationAuthorizationDetailProperties), carried on POST /consent/actions/augment and POST /consent/actions/validate, declared PersonalIdentifiableInformation as a oneOf of the encrypted AEJWEPaymentPII and the v2.0 decoded form, OzoneConnectConsentEventActionAPIs.AEPaymentConsentPII. The v2.0 form does not describe the PII a v2.1 TPP sends, which is split into Domestic and International Payment PII.\n\n' +
+      'CAAP Operations v2.1.6 makes three corrections:\n\n' +
+      '1. The v2.0 decoded form is replaced by AEDomesticPaymentPII and AEInternationalPaymentPII, copied from the Standards POST /par operation, with the schemas they use, into the OzoneConnectConsentEventActionAPIs.AEBankServiceInitiationRichAuthorizationRequests namespace. The Standards address is added there as AEAddress. OzoneConnectConsentEventActionAPIs.AEAddress, which AERisk uses, is unchanged, and Risk is still OzoneConnectConsentEventActionAPIs.AERisk.\n\n' +
+      '2. PersonalIdentifiableInformation changes from a oneOf to an anyOf, as at PAR. The Domestic and International Payment PII have no required properties, so a decoded payload can be valid under both, which a oneOf would reject.\n\n' +
+      '3. OzoneConnectConsentEventActionAPIs.AEPaymentConsentPII is removed, with the schemas only it used: AECreditor, AEAddressItem, AEConfirmationOfPayeeResponse and AECreditorExternalAccountIdentificationCode, all in the OzoneConnectConsentEventActionAPIs namespace.',
+    rationale:
+      'The PII an LFI decrypts is the PII the TPP encrypted, which under v2.1 is the Standards Domestic or International Payment PII. Consent Events and Actions has described that form since its v2.1.3; CAAP Operations still described only the v2.0 form, so the same consent was documented two ways depending on which Ozone Connect API carried it. The correction brings CAAP Operations into line.\n\n' +
+      'Impact: none on the wire. The PII is carried encrypted, as AEJWEPaymentPII, which is unchanged, and the decoded schemas describe its content only. An LFI that modelled its PII parsing on the CAAP Operations decoded schema should use the Domestic and International Payment PII, which is what a v2.1 TPP sends.\n\n' +
+      'The correction is inherited unchanged by v2.2 (CAAP Operations v2.2.8), so there is no v2.1-to-v2.2 delta.',
+    effectiveDate: '2026-12-08',
+    spec: 'uae-ozone-connect-caap-operations-openapi',
+    schemas: [
+      'OzoneConnectConsentEventActionAPIs.AEServiceInitiationAuthorizationDetailProperties',
+      'OzoneConnectConsentEventActionAPIs.AEBankServiceInitiationRichAuthorizationRequests.AEDomesticPaymentPII',
+      'OzoneConnectConsentEventActionAPIs.AEBankServiceInitiationRichAuthorizationRequests.AEInternationalPaymentPII',
+      'OzoneConnectConsentEventActionAPIs.AEPaymentConsentPII',
+    ],
+    endpoints: [
+      { label: 'POST /consent/actions/validate (CAAP)', path: '/tech/api-specs/v2.1/ozone-connect/caap/consent-actions-validate' },
+    ],
+    githubSources: [
+      {
+        label: 'dist/ozone-connect/v2.1.x/uae-ozone-connect-caap-operations-openapi.yaml',
+        url: `${OZONE}/dist/ozone-connect/v2.1.x/uae-ozone-connect-caap-operations-openapi.yaml`,
+      },
+    ],
+    relatedStandards: [
+      { label: 'Banking — Service Initiation', path: '/tech/tpp-standards/v2.1/banking/service-initiation/' },
+    ],
+    affectedPaths: [
+      '/tech/lfi-api-hub/v2.1/caap/open-api/consent-actions-validate',
+      '/tech/api-specs/v2.1/ozone-connect/caap/consent-actions-validate',
     ],
   },
 ]
